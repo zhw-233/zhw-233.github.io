@@ -2,17 +2,17 @@ import { defineCollection } from 'astro:content';
 import { glob } from 'astro/loaders';
 import { z } from 'astro/zod';
 
-const common = z.object({
+const entry = z.object({
   title: z.string().min(1),
   summary: z.string().min(1),
   category: z.string().min(1),
   draft: z.boolean().default(false),
-  cover: z.object({ path: z.string().min(1), alt: z.string().min(1) }).optional(),
 });
 
 const projects = defineCollection({
   loader: glob({ pattern: '**/*.md', base: './src/content/projects' }),
-  schema: common.extend({
+  schema: entry.extend({
+    cover: z.object({ path: z.string().min(1), alt: z.string().min(1) }).optional(),
     order: z.number().int().nonnegative().default(100),
     stack: z.array(z.string()).default([]),
     repo: z.url().optional(),
@@ -26,14 +26,13 @@ const projects = defineCollection({
   }),
 });
 
-const notes = defineCollection({
-  loader: glob({ pattern: '**/*.md', base: './src/content/notes' }),
-  schema: common.extend({
-    date: z.coerce.date(),
-    tags: z.array(z.string()).default([]),
-    attachment: z.string().optional(),
-    attachmentLabel: z.string().optional(),
+const blog = defineCollection({
+  loader: glob({ pattern: '**/*.md', base: './src/content/blog' }),
+  schema: entry.extend({
+    // YAML reads unquoted dates as UTC Date objects and quoted dates as strings.
+    date: z.union([z.iso.date(), z.date().transform(date => date.toISOString().slice(0, 10))]),
+    tags: z.array(z.string().min(1)).default([]),
   }),
 });
 
-export const collections = { projects, notes };
+export const collections = { projects, blog };

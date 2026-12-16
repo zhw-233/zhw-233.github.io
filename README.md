@@ -1,6 +1,6 @@
-# zhw 的作品与笔记
+# zhw233 的项目与博客
 
-一个用 Astro 和 Markdown 维护的中文个人网站。简历可以直接链接到某个项目或某篇笔记。每篇内容各有一个文件，修改标题或正文时可以一直沿用原地址。
+用 Astro 和 Markdown 维护的个人网站。每个项目和每篇文章各用一个 Markdown 文件。首页展示前两个项目和最近三篇文章。
 
 ## 本机预览
 
@@ -15,38 +15,69 @@ npm run dev
 
 | 想改的内容 | 文件或目录 |
 | --- | --- |
-| 署名、首页自我介绍、GitHub 链接、站点描述 | [src/lib/site.ts](src/lib/site.ts) |
+| 署名、GitHub 链接、站点描述 | [src/lib/site.ts](src/lib/site.ts) |
 | 项目标题、排序、技术栈和介绍 | [src/content/projects/](src/content/projects/) |
-| 笔记标题、日期和正文 | [src/content/notes/](src/content/notes/) |
+| 博客文章、日期、分类和标签 | [src/content/blog/](src/content/blog/) |
+| 新文章的默认内容 | [templates/blog.md](templates/blog.md) |
+| 首页显示的项目数和文章数 | [src/pages/index.astro](src/pages/index.astro) |
 | 图片和可下载附件 | [public/media/](public/media/) 和 [public/files/](public/files/) |
 | 配色、字号、间距和页面宽度 | [src/styles/global.css](src/styles/global.css) |
 
-上传仓库后，也可以直接在 GitHub 打开对应的 Markdown 文件，用铅笔按钮编辑并提交。新增内容时，把[项目模板](templates/project.md)或[笔记模板](templates/note.md)复制到对应的内容目录，换成自己的文件名。模板里的示例日期也可以修改。
+### 写一篇博客
 
-### 写一篇新内容
+在仓库根目录运行以下命令。把 `hello` 换成短一点的英文文件名，用小写字母、数字和连字符，保留 `index` 给列表页。同名文件不会被覆盖。若已启动本地预览，在另一个终端只运行第一条命令即可。
 
-在本机可以用以下命令从模板新建文件。同名文件会得到提示。笔记会自动填入当天日期。
+```sh
+npm run new:blog -- hello
+npm run dev
+```
+
+1. 编辑新建的 `src/content/blog/hello.md`。命令自动填写本机当天的日期，正文写在第二个 `---` 下方。正文有两个或更多 `##` 标题时会自动生成折叠目录。
+2. 打开终端显示的本机地址，点击「博客」再点文章标题，或直接访问 `/blog/hello/`。保存后页面会自动刷新。修改标题不会改变网址，改文件名会。
+3. 写好后改成 `draft: false`，运行 `npm run build` 检查，再用 `npm run preview` 看正式构建的效果。两条命令都只在本机运行。
+
+```md
+---
+title: 给这个网站写一篇新文章
+summary: 一条命令建好草稿，写完先在本地看一遍。
+date: 2026-12-16
+category: 站点维护
+tags: [Astro, Markdown]
+draft: true
+---
+
+从这里开始写正文。
+```
+
+按 `date` 从新到旧排序，同一天按文件名排序。分类直接写在 `category`，有两个及以上分类时，博客列表会自动显示筛选按钮。`tags` 可省略。日期仅用于显示和排序，未来日期不会延迟发布。
+
+**草稿范围**　`npm run dev` 的首页、博客列表和详情页会标明草稿。正式构建会排除 `draft: true` 的文章。没有公开文章时，首页隐藏「最近文章」，博客列表保留空白提示。公开仓库里提交过的 Markdown 源文件和 `public/` 中的附件仍能被访问，私人草稿请留在本机。
+
+[写作步骤](src/content/blog/writing-a-post.md)和[带图片的文章](src/content/blog/jpeg-terrain.md)是两篇示例草稿。可直接改写或删除，无需手动维护列表。
+
+### 新增项目
+
+在本机运行以下命令，会用[项目模板](templates/project.md)创建 `src/content/projects/my-tool.md`。同名文件会得到提示。
 
 ```sh
 npm run new:project -- my-tool
-npm run new:note -- prefix-sums
 ```
 
-例如，第二行会创建 `src/content/notes/prefix-sums.md`。条目的标题、简介和排序来自文件开头两个 `---` 之间的信息，第二个 `---` 之后是正文。文件名适合用简短的小写英文、数字和连字符。保留文件名和目录即可保持简历里的链接有效。
+项目的标题、简介和排序来自文件开头两个 `---` 之间的信息，下面可以写运行方式。文件名使用小写英文、数字和连字符。保留文件名和目录即可沿用简历里的项目链接。
 
-1. 填好 `title`、一句话的 `summary` 和 `category`。笔记还需要 `date`，格式为 `YYYY-MM-DD`。
-2. 保持 `draft: true` 写作。运行 `npm run dev` 后，在本机直接打开 `/notes/prefix-sums/` 或 `/projects/my-tool/` 看草稿。草稿仅在开发预览中有详情页，首页和列表只列成稿。公开仓库的源码可见，私密笔记请保存在仓库之外。
-3. 写好后改成 `draft: false`。项目按 `order` 从小到大排，默认 100，首页取前两个。笔记按 `date` 从新到旧排，首页取最近三篇。相同排序值或日期按条目 ID 排列。
-4. 运行 `npm run build` 检查。首页、列表、详情页和正文目录会自动生成。正文有两个或更多 `##` 标题时会显示折叠目录。
+1. 填好 `title`、一句话的 `summary` 和 `category`。
+2. 保持 `draft: true`，运行 `npm run dev`，在本机打开 `/projects/my-tool/` 看草稿。首页和项目列表只展示已公开的项目。
+3. 写好后改成 `draft: false`。项目按 `order` 从小到大排，默认 100，排序相同时按项目 ID 排列。首页取前两个。
+4. 运行 `npm run build` 检查。首页、列表和详情页会自动生成。正文有两个或更多 `##` 标题时会显示折叠目录。
 
 ### 配图、附件与源码
 
 图片放进 `public/media/`，附件放进 `public/files/`。在 Markdown 正文里用以 `/` 开头的站内路径。仓库名由构建过程补上，同一篇正文也可以用在独立域名。
 
 ```md
-![展示算法执行结果的图](/media/prefix-sum.png)
-[五子棋项目](/projects/gomoku/)
-[下载题单](/files/acm-guide.pdf)
+![蓝色地形图](/media/terrain-compressed.jpg)
+[ImgShift 项目](/projects/imgshift/)
+[下载五子棋源码](/files/gomoku-source.zip)
 ```
 
 在文件顶部填写素材时，路径从 `public/` 内部开始写，例如 `media/gomoku.webp`。以下字段都可按需添加。
@@ -54,8 +85,7 @@ npm run new:note -- prefix-sums
 | 内容 | 可选字段 |
 | --- | --- |
 | 项目 | `stack` 是技术栈列表，`repo` 是完整的源码仓库网址，`sourceDownload` 是可下载的本地源码包。`cover.path` 和 `cover.alt` 指定缩略图及其说明。 |
-| 图像对照项目 | `comparison.original`、`comparison.compressed` 和 `comparison.alt` 指定两份样张和说明。详情页可以切换两张图，体积按实际文件计算。[ImgShift 示例](src/content/projects/imgshift.md) |
-| 笔记 | `tags` 是标签列表，`cover` 用于分享卡片。`attachment` 和 `attachmentLabel` 指定附件及下载文字。PDF 会提供可展开的预览。[笔记示例](src/content/notes/acm-roadmap.md) |
+| 图像对照项目 | `comparison.original`、`comparison.compressed` 和 `comparison.alt` 指定两份样张和说明。详情页可以切换两张图，体积按实际文件计算。 |
 
 ## 检查发布版本
 
@@ -83,4 +113,4 @@ BASE_PATH=/personal-site/ npm run preview
 
 ## 现有素材
 
-地形图是原创高度场渲染，页面对照的是 ImgShift 实际输出的两份 JPEG。五子棋源码包包含原项目的 `src/main.c`、MinGW 编译脚本和说明。ACM 题单 PDF 来自原题单工程。西文字体 Geist 随网站本地加载。[字体授权](public/licenses/Geist-OFL.txt)
+地形图是原创高度场渲染，页面对照的是 ImgShift 实际输出的两份 JPEG。五子棋源码包包含原项目的 `src/main.c`、MinGW 编译脚本和说明。西文字体 Geist 随网站本地加载。[字体授权](public/licenses/Geist-OFL.txt)

@@ -1,0 +1,23 @@
+---
+import type { GetStaticPaths, InferGetStaticPropsType } from 'astro';
+import { render } from 'astro:content';
+import EntryLayout from '../../layouts/EntryLayout.astro';
+import { listPosts } from '../../lib/entries';
+
+export const getStaticPaths = (async () => {
+  const posts = await listPosts();
+  return posts.map(entry => ({ params: { id: entry.id }, props: { entry } }));
+}) satisfies GetStaticPaths;
+type Props = InferGetStaticPropsType<typeof getStaticPaths>;
+const { entry } = Astro.props;
+const { date, category, tags } = entry.data;
+const { Content, headings } = await render(entry);
+---
+<EntryLayout {entry} {headings}>
+  <Fragment slot="meta">
+    <time datetime={date}>{date}</time>
+    <span>{category}</span>
+    {tags.map(tag => <span>#{tag}</span>)}
+  </Fragment>
+  <Content />
+</EntryLayout>

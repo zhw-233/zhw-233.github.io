@@ -6,16 +6,16 @@ import '../styles/global.css';
 interface Props {
   title: string;
   description?: string;
-  section?: 'home' | 'projects' | 'notes';
+  section?: 'home' | 'projects' | 'blog';
   article?: boolean;
   image?: string;
   notFound?: boolean;
 }
 
-const { title, description = site.description, section, article = false, image, notFound } = Astro.props;
-const nav = [
-  { id: 'projects', label: '项目', path: 'projects/' },
-  { id: 'notes', label: '笔记', path: 'notes/' },
+const { title, description = site.description, section, article, image, notFound } = Astro.props;
+const navigation = [
+  { id: 'projects', label: '项目' },
+  { id: 'blog', label: '博客' },
 ];
 const canonical = !notFound && Astro.site && new URL(Astro.url.pathname, Astro.site).href;
 const shareImage = Astro.site && image && new URL(sitePath(image), Astro.site).href;
@@ -50,9 +50,10 @@ const shareImage = Astro.site && image && new URL(sitePath(image), Astro.site).h
     <header class="site-header shell">
       <a class="brand-link" href={sitePath()} aria-label={site.name + ' 首页'} aria-current={section === 'home' ? 'page' : undefined}><Wordmark /></a>
       <nav class="main-nav" aria-label="主导航">
-        {nav.map(item => {
-          const current = Astro.url.pathname === sitePath(item.path) ? 'page' : 'location';
-          return <a href={sitePath(item.path)} aria-current={section === item.id ? current : undefined}>{item.label}</a>;
+        {navigation.map(({ id, label }) => {
+          const href = sitePath(id + '/');
+          const current = Astro.url.pathname === href ? 'page' : 'location';
+          return <a href={href} aria-current={section === id ? current : undefined}>{label}</a>;
         })}
         <a class="github-link" href={site.github}>GitHub <span aria-hidden="true">↗</span></a>
         <button type="button" id="theme-toggle" hidden>切换外观</button>

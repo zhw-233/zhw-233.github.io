@@ -1,0 +1,23 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import { sitePath } from '../lib/site';
+
+interface Props { post: CollectionEntry<'blog'>; heading?: 'h2' | 'h3' }
+const { post, heading: Heading = 'h2' } = Astro.props;
+const { title, summary, category, date, draft } = post.data;
+---
+<article data-category={category}>
+  <a class="entry-link" href={sitePath('blog/' + post.id + '/')}>
+    <div class="entry-copy">
+      <div class="post-heading">
+        <Heading class="item-title">{title}</Heading>
+        <div class="post-meta">
+          {draft && <span class="draft">草稿</span>}
+          <span>{category}</span>
+          <time datetime={date}>{date}</time>
+        </div>
+      </div>
+      <p>{summary}</p>
+    </div>
+  </a>
+</article>

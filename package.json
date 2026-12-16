@@ -11,7 +11,7 @@
     "build": "astro build && node scripts/check-site.mjs",
     "preview": "astro preview",
     "new:project": "node scripts/new-entry.mjs project",
-    "new:note": "node scripts/new-entry.mjs note"
+    "new:blog": "node scripts/new-entry.mjs blog"
   },
   "dependencies": {
     "@astrojs/markdown-satteri": "0.4.10",

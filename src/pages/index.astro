@@ -1,31 +1,30 @@
 ---
 import SiteLayout from '../layouts/SiteLayout.astro';
 import ProjectCard from '../components/ProjectCard.astro';
-import NoteRow from '../components/NoteRow.astro';
-import { listProjects, listNotes } from '../lib/entries';
+import PostRow from '../components/PostRow.astro';
+import { listPosts, listProjects } from '../lib/entries';
 import { site, sitePath } from '../lib/site';
 
-const [projects, notes] = await Promise.all([listProjects(), listNotes()]);
+const [projects, posts] = await Promise.all([listProjects(), listPosts()]);
 const homeProjects = projects.slice(0, 2);
-const homeNotes = notes.slice(0, 3);
+const recentPosts = posts.slice(0, 3);
 ---
-<SiteLayout title={site.name + ' · 作品与笔记'} section="home">
-  <header class="page-intro">
-    <h1>作品与笔记</h1>
-    <p>{site.introduction}</p>
-  </header>
-  {homeProjects.length > 0 && <section class="index-block" aria-labelledby="projects">
-    <div class="section-head">
-      <h2 id="projects">项目</h2>
+<SiteLayout title={site.name + ' · 项目与博客'} section="home">
+  <h1 class="sr-only">{site.name} 的项目与博客</h1>
+  <section class="home-section" aria-labelledby="projects">
+    <header class="section-head">
+      <h2 id="projects">项目展示</h2>
       {projects.length > homeProjects.length && <a href={sitePath('projects/')}>全部项目 →</a>}
-    </div>
-    <div class="entries">{homeProjects.map(project => <ProjectCard {project} heading="h3" />)}</div>
-  </section>}
-  {homeNotes.length > 0 && <section class="index-block" aria-labelledby="notes">
-    <div class="section-head">
-      <h2 id="notes">笔记</h2>
-      {notes.length > homeNotes.length && <a href={sitePath('notes/')}>全部笔记 →</a>}
-    </div>
-    <div class="entries">{homeNotes.map(note => <NoteRow {note} heading="h3" />)}</div>
+    </header>
+    {homeProjects.length > 0
+      ? <div class="entries">{homeProjects.map(project => <ProjectCard {project} heading="h3" />)}</div>
+      : <p>暂时还没有公开项目。</p>}
+  </section>
+  {recentPosts.length > 0 && <section class="home-section" aria-labelledby="recent">
+    <header class="section-head">
+      <h2 id="recent">最近文章</h2>
+      <a href={sitePath('blog/')}>全部文章 →</a>
+    </header>
+    <div class="entries">{recentPosts.map(post => <PostRow {post} heading="h3" />)}</div>
   </section>}
 </SiteLayout>

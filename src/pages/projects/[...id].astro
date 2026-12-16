@@ -17,9 +17,14 @@ const { entry } = Astro.props;
 const { data } = entry;
 const { Content, headings } = await render(entry);
 const { comparison, cover } = projectMedia(data);
-const download = data.sourceDownload && { path: data.sourceDownload, label: '下载项目源码' };
 ---
-<EntryLayout section="projects" title={data.title} description={data.summary} category={data.category} draft={data.draft} {headings} tags={data.stack} image={cover?.path} repo={data.repo} download={download || undefined}>
+<EntryLayout {entry} {headings} image={cover?.path}>
+  <Fragment slot="meta">
+    <span>{data.category}</span>
+    {data.stack.length > 0 && <span class="tech">{data.stack.join(' / ')}</span>}
+    {data.repo && <a href={data.repo}>项目源码 <span aria-hidden="true">↗</span></a>}
+    {data.sourceDownload && <a href={sitePath(data.sourceDownload)} download>下载项目源码</a>}
+  </Fragment>
   <Fragment slot="media">
     {comparison ? <CompressionDemo {comparison} /> : data.visual === 'gomoku' ? <GomokuDemo /> : cover &&
       <figure class="entry-figure"><img src={sitePath(cover.path)} alt={cover.alt} /></figure>}
