@@ -17,7 +17,7 @@ const projects = defineCollection({
     stack: z.array(z.string()).default([]),
     repo: z.url().optional(),
     sourceDownload: z.string().optional(),
-    visual: z.enum(['imgshift', 'gomoku']).optional(),
+    icon: z.enum(['code', 'chart', 'image']).default('code'),
     comparison: z.object({
       original: z.string().min(1),
       compressed: z.string().min(1),

@@ -3,9 +3,8 @@ import type { GetStaticPaths, InferGetStaticPropsType } from 'astro';
 import { render } from 'astro:content';
 import EntryLayout from '../../layouts/EntryLayout.astro';
 import CompressionDemo from '../../components/CompressionDemo.astro';
-import GomokuDemo from '../../components/GomokuDemo.astro';
 import { listProjects } from '../../lib/entries';
-import { projectMedia } from '../../lib/project-media';
+import { projectCover } from '../../lib/project-media';
 import { sitePath } from '../../lib/site';
 
 export const getStaticPaths = (async () => {
@@ -16,7 +15,8 @@ type Props = InferGetStaticPropsType<typeof getStaticPaths>;
 const { entry } = Astro.props;
 const { data } = entry;
 const { Content, headings } = await render(entry);
-const { comparison, cover } = projectMedia(data);
+const { comparison } = data;
+const cover = projectCover(data);
 ---
 <EntryLayout {entry} {headings} image={cover?.path}>
   <Fragment slot="meta">
@@ -26,7 +26,7 @@ const { comparison, cover } = projectMedia(data);
     {data.sourceDownload && <a href={sitePath(data.sourceDownload)} download>下载项目源码</a>}
   </Fragment>
   <Fragment slot="media">
-    {comparison ? <CompressionDemo {comparison} /> : data.visual === 'gomoku' ? <GomokuDemo /> : cover &&
+    {comparison ? <CompressionDemo {comparison} /> : cover &&
       <figure class="entry-figure"><img src={sitePath(cover.path)} alt={cover.alt} /></figure>}
   </Fragment>
   <Content />

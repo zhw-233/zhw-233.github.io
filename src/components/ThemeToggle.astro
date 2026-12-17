@@ -1,0 +1,44 @@
+---
+import Icon from './Icon.astro';
+---
+<button type="button" id="theme-toggle" aria-label="切换外观" hidden>
+  <span class="moon"><Icon name="moon" size={20} /></span>
+  <span class="sun"><Icon name="sun" size={20} /></span>
+</button>
+<script>
+  const toggle = document.querySelector<HTMLButtonElement>('#theme-toggle')!;
+  const root = document.documentElement;
+  const system = window.matchMedia('(prefers-color-scheme: dark)');
+  const dark = () => root.dataset.theme ? root.dataset.theme === 'dark' : system.matches;
+
+  function updateLabel() {
+    toggle.dataset.dark = String(dark());
+    toggle.title = dark() ? '切换到浅色' : '切换到深色';
+    toggle.setAttribute('aria-label', toggle.title);
+  }
+  updateLabel();
+  toggle.hidden = false;
+  toggle.addEventListener('click', () => {
+    const theme = dark() ? 'light' : 'dark';
+    root.dataset.theme = theme;
+    try { localStorage.setItem('zhw-theme', theme); } catch { /* 仍在本页生效。 */ }
+    updateLabel();
+  });
+  system.addEventListener('change', updateLabel);
+</script>
+<style>
+  button {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background: none;
+    color: var(--ink);
+  }
+  button:hover { background: var(--soft); color: var(--accent); }
+  span { display: flex; }
+  [data-dark="true"] .moon, [data-dark="false"] .sun { display: none; }
+</style>

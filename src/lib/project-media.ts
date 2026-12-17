@@ -5,19 +5,9 @@ import type { CollectionEntry } from 'astro:content';
 type Project = CollectionEntry<'projects'>['data'];
 type Comparison = NonNullable<Project['comparison']>;
 
-// The first edition selected its built-in samples with the visual field.
-const terrain = {
-  original: 'media/terrain-original.jpg',
-  compressed: 'media/terrain-compressed.jpg',
-  alt: '蓝色地形样张上相邻的山脊等高线',
-};
-const board = { path: 'media/gomoku.webp', alt: '五枚黑子在棋盘上斜向连成一线' };
-
-export function projectMedia(data: Project) {
-  const comparison = data.comparison ?? (data.visual === 'imgshift' ? terrain : undefined);
-  const sample = comparison && { path: comparison.compressed, alt: comparison.alt };
-  const cover = data.cover ?? sample ?? (data.visual === 'gomoku' ? board : undefined);
-  return { cover, comparison };
+export function projectCover({ cover, comparison }: Project) {
+  if (cover || !comparison) return cover;
+  return { path: comparison.compressed, alt: comparison.alt };
 }
 
 export function comparisonSizes(comparison: Comparison) {

@@ -1,6 +1,6 @@
 # zhw233 的项目与博客
 
-用 Astro 和 Markdown 维护的个人网站。每个项目和每篇文章各用一个 Markdown 文件。首页展示前两个项目和最近三篇文章。
+用 Astro 和 Markdown 维护的个人网站。每个项目和每篇文章各用一个 Markdown 文件。首页默认展示前两个项目和最近三篇文章。
 
 ## 本机预览
 
@@ -11,17 +11,21 @@ npm ci
 npm run dev
 ```
 
-## 平时改哪里
+## 项目结构
+
+Astro 根据 [内容模型](src/content.config.ts) 读取 Markdown。[查询函数](src/lib/entries.ts) 负责过滤草稿和排序，[页面](src/pages/) 只选择要展示的内容。项目和博客共用 [列表筛选](src/components/EntryList.astro) 和 [详情布局](src/layouts/EntryLayout.astro)，站点导航、分享信息和页脚统一放在 [SiteLayout](src/layouts/SiteLayout.astro)。
 
 | 想改的内容 | 文件或目录 |
 | --- | --- |
-| 署名、GitHub 链接、站点描述 | [src/lib/site.ts](src/lib/site.ts) |
-| 项目标题、排序、技术栈和介绍 | [src/content/projects/](src/content/projects/) |
-| 博客文章、日期、分类和标签 | [src/content/blog/](src/content/blog/) |
-| 新文章的默认内容 | [templates/blog.md](templates/blog.md) |
-| 首页显示的项目数和文章数 | [src/pages/index.astro](src/pages/index.astro) |
-| 图片和可下载附件 | [public/media/](public/media/) 和 [public/files/](public/files/) |
-| 配色、字号、间距和页面宽度 | [src/styles/global.css](src/styles/global.css) |
+| 首页大标题和浏览器标签页标题 | [src/pages/index.astro](src/pages/index.astro) 中的 `<h1>` 和 `<SiteLayout title={...}>` |
+| 署名、GitHub 链接、首页简介和展示数量 | [src/lib/site.ts](src/lib/site.ts) |
+| 项目标题、排序、图标、技术栈和介绍 | [src/content/projects/](src/content/projects/) |
+| 博客文章、日期、分类和标签 | `src/content/blog/`，创建首篇文章时自动建目录 |
+| 新文章和新项目的默认内容 | [templates/](templates/) |
+| 首页布局、卡片和文章列表 | [首页](src/pages/index.astro)、[ProjectCard](src/components/ProjectCard.astro)、[PostRow](src/components/PostRow.astro) |
+| 全站配色、导航、页面宽度和正文排版 | [global.css](src/styles/global.css) 和 [prose.css](src/styles/prose.css)，组件的局部样式随组件放置 |
+| 站点图标、首页插画和可下载附件 | [public/favicon.png](public/favicon.png)、[public/media/](public/media/) 和按需创建的 `public/files/` |
+| 内容创建与构建检查 | [scripts/](scripts/) |
 
 ### 写一篇博客
 
@@ -53,7 +57,7 @@ draft: true
 
 **草稿范围**　`npm run dev` 的首页、博客列表和详情页会标明草稿。正式构建会排除 `draft: true` 的文章。没有公开文章时，首页隐藏「最近文章」，博客列表保留空白提示。公开仓库里提交过的 Markdown 源文件和 `public/` 中的附件仍能被访问，私人草稿请留在本机。
 
-[写作步骤](src/content/blog/writing-a-post.md)和[带图片的文章](src/content/blog/jpeg-terrain.md)是两篇示例草稿。可直接改写或删除，无需手动维护列表。
+博客目录里还没有 Markdown 文件时，Astro 会提示 `blog` 集合为空。此时仍可正常预览和构建。
 
 ### 新增项目
 
@@ -67,23 +71,23 @@ npm run new:project -- my-tool
 
 1. 填好 `title`、一句话的 `summary` 和 `category`。
 2. 保持 `draft: true`，运行 `npm run dev`，在本机打开 `/projects/my-tool/` 看草稿。首页和项目列表只展示已公开的项目。
-3. 写好后改成 `draft: false`。项目按 `order` 从小到大排，默认 100，排序相同时按项目 ID 排列。首页取前两个。
+3. 写好后改成 `draft: false`。项目按 `order` 从小到大排，默认 100，排序相同时按项目 ID 排列。列表出现两种或更多分类时，自动显示分类筛选按钮。
 4. 运行 `npm run build` 检查。首页、列表和详情页会自动生成。正文有两个或更多 `##` 标题时会显示折叠目录。
 
 ### 配图、附件与源码
 
-图片放进 `public/media/`，附件放进 `public/files/`。在 Markdown 正文里用以 `/` 开头的站内路径。仓库名由构建过程补上，同一篇正文也可以用在独立域名。
+图片放进 `public/media/`，需要提供下载时再创建 `public/files/`。在 Markdown 正文里用以 `/` 开头的站内路径。仓库名由构建过程补上，同一篇正文也可以用在独立域名。
 
 ```md
-![蓝色地形图](/media/terrain-compressed.jpg)
+![用笔记本电脑的蓝发猫耳少女和熟睡的小白猫](/media/desk.webp)
 [ImgShift 项目](/projects/imgshift/)
-[下载五子棋源码](/files/gomoku-source.zip)
 ```
 
-在文件顶部填写素材时，路径从 `public/` 内部开始写，例如 `media/gomoku.webp`。以下字段都可按需添加。
+在文件顶部填写素材时，路径从 `public/` 内部开始写，例如 `media/desk.webp`。以下字段都可按需添加。
 
 | 内容 | 可选字段 |
 | --- | --- |
+| 卡片图标 | `icon` 可选 `code`（默认）、`chart` 或 `image`。有封面时优先显示封面，其次是对照图中的压缩样张。 |
 | 项目 | `stack` 是技术栈列表，`repo` 是完整的源码仓库网址，`sourceDownload` 是可下载的本地源码包。`cover.path` 和 `cover.alt` 指定缩略图及其说明。 |
 | 图像对照项目 | `comparison.original`、`comparison.compressed` 和 `comparison.alt` 指定两份样张和说明。详情页可以切换两张图，体积按实际文件计算。 |
 
@@ -94,7 +98,11 @@ npm run build
 npm run preview
 ```
 
-`dist/` 是生成的静态站点。构建会检查页面中引用的站内地址、标题锚点、图片和下载文件。遇到无效链接时，终端会列出出错页面和目标地址。要在本机模拟仓库名为 `personal-site` 的路径，可以运行以下命令，再访问终端显示的 `/personal-site/` 地址。
+`dist/` 是生成的静态站点。构建会检查页面中引用的站内地址、标题锚点、图片和下载文件。遇到无效链接时，终端会列出出错页面和目标地址。
+
+检查脚本还会列出 `public/media/` 和 `public/files/` 中未被正式页面的 `href`、`src` 或 `og:image` 直接引用的文件。此提示不会中断构建，也不会删除文件。清理前请核对草稿、CSS、脚本以及外部直接使用的链接。
+
+要在本机模拟仓库名为 `personal-site` 的路径，可以运行以下命令，再访问终端显示的 `/personal-site/` 地址。
 
 ```sh
 BASE_PATH=/personal-site/ npm run build
@@ -113,4 +121,4 @@ BASE_PATH=/personal-site/ npm run preview
 
 ## 现有素材
 
-地形图是原创高度场渲染，页面对照的是 ImgShift 实际输出的两份 JPEG。五子棋源码包包含原项目的 `src/main.c`、MinGW 编译脚本和说明。西文字体 Geist 随网站本地加载。[字体授权](public/licenses/Geist-OFL.txt)
+[标签页图标和页眉头像](public/favicon.png)与[首页插画](public/media/desk.webp)使用同一个原创角色，由图像生成工具制作，随站点本地加载。[界面图标](src/components/Icon.astro)使用内联 SVG。西文字体 Geist 随网站本地加载。[字体授权](public/licenses/Geist-OFL.txt)

@@ -1,5 +1,6 @@
 ---
-import Wordmark from '../components/Wordmark.astro';
+import Icon from '../components/Icon.astro';
+import ThemeToggle from '../components/ThemeToggle.astro';
 import { site, sitePath } from '../lib/site';
 import '../styles/global.css';
 
@@ -12,10 +13,11 @@ interface Props {
   notFound?: boolean;
 }
 
-const { title, description = site.description, section, article, image, notFound } = Astro.props;
+const { title, description = site.intro.join(''), section, article, image, notFound } = Astro.props;
 const navigation = [
-  { id: 'projects', label: '项目' },
-  { id: 'blog', label: '博客' },
+  { id: 'home', label: '首页', href: sitePath() },
+  { id: 'projects', label: '项目', href: sitePath('projects/') },
+  { id: 'blog', label: '博客', href: sitePath('blog/') },
 ];
 const canonical = !notFound && Astro.site && new URL(Astro.url.pathname, Astro.site).href;
 const shareImage = Astro.site && image && new URL(sitePath(image), Astro.site).href;
@@ -37,7 +39,7 @@ const shareImage = Astro.site && image && new URL(sitePath(image), Astro.site).h
     {canonical && <link rel="canonical" href={canonical} />}
     {canonical && <meta property="og:url" content={canonical} />}
     {shareImage && <meta property="og:image" content={shareImage} />}
-    <link rel="icon" type="image/png" href={sitePath('favicon.png')} />
+    <link rel="icon" type="image/png" sizes="128x128" href={sitePath('favicon.png')} />
     <script is:inline>
       try {
         const saved = localStorage.getItem('zhw-theme');
@@ -48,42 +50,23 @@ const shareImage = Astro.site && image && new URL(sitePath(image), Astro.site).h
   <body id="top">
     <a href="#main" class="skip-link">跳到正文</a>
     <header class="site-header shell">
-      <a class="brand-link" href={sitePath()} aria-label={site.name + ' 首页'} aria-current={section === 'home' ? 'page' : undefined}><Wordmark /></a>
+      <a class="brand-link" href={sitePath()} aria-label={site.name + ' 首页'}>
+        <img src={sitePath('favicon.png')} width="38" height="38" alt="" />
+        {site.name}
+      </a>
       <nav class="main-nav" aria-label="主导航">
-        {navigation.map(({ id, label }) => {
-          const href = sitePath(id + '/');
+        {navigation.map(({ id, label, href }) => {
           const current = Astro.url.pathname === href ? 'page' : 'location';
           return <a href={href} aria-current={section === id ? current : undefined}>{label}</a>;
         })}
-        <a class="github-link" href={site.github}>GitHub <span aria-hidden="true">↗</span></a>
-        <button type="button" id="theme-toggle" hidden>切换外观</button>
+        <ThemeToggle />
       </nav>
     </header>
     <main id="main" class="shell" tabindex="-1"><slot /></main>
     <footer class="site-footer shell">
-      <a href={sitePath()}>{site.name}</a>
-      <a href="#top">回到顶部 <span aria-hidden="true">↑</span></a>
+      <a href={sitePath()}>© {new Date().getFullYear()} {site.name}</a>
+      <a href={site.github}>GitHub <Icon name="external" size={14} /></a>
+      <a href="#top">回到顶部 <Icon name="up" size={14} /></a>
     </footer>
-    <script>
-      const toggle = document.querySelector<HTMLButtonElement>('#theme-toggle');
-      if (toggle) {
-        const root = document.documentElement;
-        const system = window.matchMedia('(prefers-color-scheme: dark)');
-        const dark = () => root.dataset.theme ? root.dataset.theme === 'dark' : system.matches;
-        const label = () => {
-          toggle.textContent = dark() ? '浅色' : '深色';
-          toggle.setAttribute('aria-label', '切换到' + toggle.textContent);
-        };
-        toggle.hidden = false;
-        label();
-        toggle.addEventListener('click', () => {
-          const theme = dark() ? 'light' : 'dark';
-          root.dataset.theme = theme;
-          try { localStorage.setItem('zhw-theme', theme); } catch { /* 仍在本页生效。 */ }
-          label();
-        });
-        system.addEventListener('change', label);
-      }
-    </script>
   </body>
 </html>

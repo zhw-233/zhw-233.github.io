@@ -2,6 +2,7 @@
 title: ImgShift-Tool
 summary: 转换图片格式、压缩图片文件的小工具
 category: 图像工具
+icon: image
 order: 2
 stack: [C++, Qt, Python, Pillow]
 draft: false

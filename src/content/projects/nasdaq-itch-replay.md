@@ -2,6 +2,7 @@
 title: Nasdaq ITCH Replay
 summary: 基于 C++20 的纳斯达克历史行情回放与订单簿重建项目
 category: 开发项目
+icon: chart
 order: 1
 stack: [C++, CMake, Python]
 draft: false

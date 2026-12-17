@@ -9,6 +9,7 @@ const base = '/' + (process.env.BASE_PATH || '').split('/').filter(Boolean).join
 const mount = base === '/' ? '/' : base + '/';
 const files = new Set();
 const pages = new Map();
+const linkedFiles = new Set();
 
 for (const item of readdirSync(dist, { recursive: true, withFileTypes: true })) {
   if (!item.isFile()) continue;
@@ -39,6 +40,7 @@ function checkLink(link, from) {
   const path = decodeURIComponent(url.pathname.slice(mount.length));
   const file = files.has(path) ? path : (path ? path.replace(/\/?$/, '/') : '') + 'index.html';
   if (!files.has(file)) throw new Error('找不到目标文件');
+  linkedFiles.add(file);
   const fragment = decodeURIComponent(url.hash.slice(1).split(':~:')[0]);
   if (fragment && pages.has(file) && !pages.get(file).ids.has(fragment)) {
     throw new Error('找不到目标标题或锚点');
@@ -62,4 +64,9 @@ if (errors.length) {
   process.exitCode = 1;
 } else {
   console.log(`已检查 ${pages.size} 个静态页面的站内链接、锚点与引用文件（${mount}）。`);
+  const unlinked = [...files].filter(file => /^(media|files)\//.test(file) && !linkedFiles.has(file));
+  if (unlinked.length) {
+    console.warn('以下素材没有出现在正式页面的直接链接中，清理前请核对草稿、样式和脚本。');
+    for (const file of unlinked.sort()) console.warn('  public/' + file);
+  }
 }

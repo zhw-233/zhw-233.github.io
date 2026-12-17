@@ -1,7 +1,8 @@
 export const site = {
   name: 'zhw233',
   github: 'https://github.com/zhw-233',
-  description: 'zhw233 的个人项目相关。',
+  intro: ['随便写点小东西'],
+  home: { projects: 2, posts: 3 },
 };
 
 export function sitePath(path = '') {

@@ -1,0 +1,64 @@
+---
+import type { CollectionEntry } from 'astro:content';
+
+interface Props {
+  title: string;
+  entries: CollectionEntry<'blog' | 'projects'>[];
+}
+const { title, entries } = Astro.props;
+const categories = [...new Set(entries.map(entry => entry.data.category))];
+---
+<div data-entry-list>
+  <header class="list-heading">
+    <h1>{title}</h1>
+    {categories.length > 1 && <div class="categories" role="group" aria-label="按分类筛选" hidden>
+      <button type="button" value="" aria-pressed="true">全部</button>
+      {categories.map(category => <button type="button" value={category} aria-pressed="false">{category}</button>)}
+    </div>}
+  </header>
+  <slot />
+</div>
+
+<script>
+  for (const list of document.querySelectorAll('[data-entry-list]')) {
+    const filters = list.querySelector<HTMLElement>('.categories');
+    if (!filters) continue;
+    const buttons = filters.querySelectorAll('button');
+    const items = list.querySelectorAll<HTMLElement>('article[data-category]');
+    for (const button of buttons) {
+      button.addEventListener('click', () => {
+        for (const item of buttons) item.setAttribute('aria-pressed', String(item === button));
+        for (const item of items) item.hidden = button.value !== '' && item.dataset.category !== button.value;
+      });
+    }
+    filters.hidden = false;
+  }
+</script>
+
+<style>
+  .list-heading {
+    margin: clamp(30px, 6vw, 56px) 0 28px;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .categories { display: flex; flex-wrap: wrap; gap: 6px; }
+  .categories button {
+    min-height: 40px;
+    padding: 5px 14px;
+    border: none;
+    border-radius: 9px;
+    background: none;
+    color: var(--muted);
+    font-size: .9rem;
+    overflow-wrap: anywhere;
+  }
+  .categories button:hover { background: var(--soft); }
+  .categories button[aria-pressed="true"] { color: var(--accent); background: var(--tint); font-weight: 600; }
+  @media (max-width: 600px) {
+    .list-heading { flex-direction: column; align-items: start; margin-bottom: 20px; }
+    .categories button { padding-inline: 12px; min-height: 44px; }
+  }
+</style>
