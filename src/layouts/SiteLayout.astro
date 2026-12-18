@@ -27,6 +27,7 @@ const shareImage = Astro.site && image && new URL(sitePath(image), Astro.site).h
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="strict-origin" />
     <meta name="color-scheme" content="light dark" />
     <title>{title}</title>
     <meta name="description" content={description} />
@@ -37,6 +38,7 @@ const shareImage = Astro.site && image && new URL(sitePath(image), Astro.site).h
     <meta property="og:type" content={article ? 'article' : 'website'} />
     <meta property="og:locale" content="zh_CN" />
     {canonical && <link rel="canonical" href={canonical} />}
+    {canonical && <meta name="giscus:backlink" content={canonical} />}
     {canonical && <meta property="og:url" content={canonical} />}
     {shareImage && <meta property="og:image" content={shareImage} />}
     <link rel="icon" type="image/png" sizes="128x128" href={sitePath('favicon.png')} />

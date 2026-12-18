@@ -118,6 +118,10 @@ npm run preview
 
 `dist/` 是生成的静态站点。构建会检查页面中引用的站内地址、标题锚点、图片和下载文件。遇到无效链接时，终端会列出出错页面和目标地址。
 
+构建允许 HTTP、HTTPS、`mailto:` 和 `tel:` 链接，项目的 `repo` 只接受 HTTP 或 HTTPS。正式页面启用内容安全策略（CSP），外部脚本只允许 Giscus 客户端。代码块用 Prism 的 CSS 类着色，样式见 [prose.css](src/styles/prose.css)。
+
+`svgo@4.1.0` 的构建依赖通过 `overrides` 固定为已修复的 `css-what@8.1.0`。升级 SVGO 后可运行 `npm ls css-what` 和 `npm audit`，确认上游依赖已包含修复后再移除这项覆盖。
+
 检查脚本还会列出 `public/media/` 和 `public/files/` 中未被正式页面的 `href`、`src` 或 `og:image` 直接引用的文件。此提示不会中断构建，也不会删除文件。清理前请核对草稿、CSS、脚本以及外部直接使用的链接。
 
 要在本机模拟仓库名为 `personal-site` 的路径，可以运行以下命令，再访问终端显示的 `/personal-site/` 地址。

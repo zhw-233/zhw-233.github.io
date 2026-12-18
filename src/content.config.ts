@@ -17,7 +17,7 @@ const projects = defineCollection({
     cover: z.object({ path: z.string().min(1), alt: z.string().min(1) }).optional(),
     order: z.number().int().nonnegative().default(100),
     stack: z.array(z.string()).default([]),
-    repo: z.url().optional(),
+    repo: z.url({ protocol: /^https?$/ }).optional(),
     sourceDownload: z.string().optional(),
     icon: z.enum(['code', 'chart', 'image']).default('code'),
     comparison: z.object({

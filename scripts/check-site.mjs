@@ -40,6 +40,9 @@ for (const item of readdirSync(dist, { recursive: true, withFileTypes: true })) 
 
 function checkLink(link, from) {
   const url = new URL(link, from);
+  if (!['https:', 'http:', 'mailto:', 'tel:'].includes(url.protocol)) {
+    throw new Error('不支持的链接协议 ' + url.protocol);
+  }
   if (url.origin !== origin) return;
   if (url.pathname !== base && !url.pathname.startsWith(mount)) {
     if (/^(https?:)?\/\//i.test(link)) return; // Another site on the same host.

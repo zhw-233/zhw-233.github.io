@@ -26,6 +26,11 @@
 .prose p { text-wrap: pretty; }
 .prose :not(pre) > code { background: var(--soft); padding: .1em .35em; border-radius: 4px; font-size: .9em; }
 .prose pre { max-width: 100%; overflow-x: auto; margin-block: 1em; padding: 1em 1.2em; background: var(--soft); font-size: .875rem; line-height: 1.6; border-radius: 10px; }
+.prose .token.comment { color: var(--muted); font-style: italic; }
+.prose .token:is(.keyword, .tag, .operator) { color: var(--accent); }
+.prose .token:is(.string, .char, .attr-value) { color: light-dark(#116445, #83dfba); }
+.prose .token:is(.function, .class-name, .builtin) { color: light-dark(#7134a8, #d6a5ff); }
+.prose .token:is(.boolean, .number, .constant) { color: light-dark(#984212, #ffbc87); }
 .prose blockquote { margin-inline: 0; border-left: 3px solid var(--accent); padding-left: 1em; color: var(--muted); }
 .prose :is(ol,ul) { padding-left: 1.6em; }
 .prose table { display: block; max-width: 100%; overflow-x: auto; border-collapse: collapse; font-variant-numeric: tabular-nums; }

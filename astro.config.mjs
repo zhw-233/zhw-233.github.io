@@ -24,6 +24,24 @@ export default defineConfig({
   site: process.env.SITE_URL || undefined,
   base,
   trailingSlash: 'always',
-  markdown: { processor: satteri({ hastPlugins: prefix ? [siteLinks] : [] }) },
+  security: {
+    csp: {
+      directives: [
+        "default-src 'self'",
+        "base-uri 'none'",
+        "object-src 'none'",
+        "form-action 'none'",
+        "img-src 'self' https:",
+        "frame-src https://giscus.app",
+      ],
+      scriptDirective: { resources: ["'self'", 'https://giscus.app/client.js'] },
+      styleDirective: { resources: ["'self'", 'https://giscus.app/default.css'] },
+    },
+  },
+  markdown: {
+    // Prism assigns CSS classes to tokens, keeping inline styles disabled.
+    syntaxHighlight: 'prism',
+    processor: satteri({ hastPlugins: prefix ? [siteLinks] : [] }),
+  },
   devToolbar: { enabled: false },
 });
