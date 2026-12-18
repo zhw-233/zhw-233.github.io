@@ -1,10 +1,12 @@
 ---
 import Icon from './Icon.astro';
 ---
-<button type="button" id="theme-toggle" aria-label="切换外观" hidden>
-  <span class="moon"><Icon name="moon" size={18} /></span>
-  <span class="sun"><Icon name="sun" size={18} /></span>
-</button>
+<div class="theme-slot">
+  <button type="button" id="theme-toggle" aria-label="切换外观" hidden>
+    <span class="moon"><Icon name="moon" size={18} /></span>
+    <span class="sun"><Icon name="sun" size={18} /></span>
+  </button>
+</div>
 <script>
   const toggle = document.querySelector<HTMLButtonElement>('#theme-toggle')!;
   const root = document.documentElement;
@@ -27,12 +29,13 @@ import Icon from './Icon.astro';
   system.addEventListener('change', updateLabel);
 </script>
 <style>
+  /* 脚本加载前先留出按钮的位置，避免导航文字横移。 */
+  .theme-slot { flex: 0 0 44px; margin-right: -10px; }
   button {
     display: grid;
     place-items: center;
-    width: 44px;
+    width: 100%;
     height: 44px;
-    margin-right: -10px;
     padding: 0;
     border: none;
     border-radius: 50%;

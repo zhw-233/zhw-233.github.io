@@ -77,7 +77,7 @@ status: 开发中
 
 文件开头两个 `---` 之间的路径则写成 `media/desk.webp`，开头不加 `/`。
 
-- 首页小图用 `icon` 选，默认是 `code`，还有 `chart` 和 `image`。有封面就优先用 `cover.path` 和 `cover.alt` 指定的图和说明。
+- 首页和项目页用同一张小图。`icon` 默认是 `code`，还可以选 `chart` 和 `image`。有封面就优先用 `cover.path` 和 `cover.alt` 指定的图和说明。
 - 项目用 `stack` 列技术栈，`repo` 填 GitHub 等代码仓库的完整网址。提供源码包的话，把文件路径填在 `sourceDownload` 里。
 - 想对比压缩前后的图片，填上 `comparison.original`、`comparison.compressed` 和 `comparison.alt`。详情页会算出两张图的大小，还能来回切换。没单独设封面时用压缩后的图。
 

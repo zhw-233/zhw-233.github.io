@@ -46,17 +46,13 @@ const illustration = 'media/desk.webp';
 <style>
   .greeting {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 32%;
+    grid-template-columns: minmax(0, 1fr) 34%;
     align-items: center;
     gap: 12px;
-    padding-block: clamp(29px, 4vw, 46px) clamp(38px, 5vw, 54px);
+    padding-block: clamp(29px, 4vw, 44px) clamp(38px, 5vw, 48px);
   }
   .greeting img { width: 100%; }
-  h1 {
-    margin-bottom: 16px;
-    font: 600 clamp(1.5rem, 4.5vw, 2.375rem)/1.38 var(--serif);
-    letter-spacing: .02em;
-  }
+  h1 { margin-bottom: clamp(16px, 2vw, 20px); }
   .name {
     position: relative;
     display: inline-block;
@@ -65,7 +61,7 @@ const illustration = 'media/desk.webp';
     letter-spacing: -.045em;
   }
   .name svg { position: absolute; left: -3%; bottom: -8px; width: 107%; height: 11px; }
-  .greeting p { color: var(--muted); font-size: clamp(.875rem, 2.08vw, 1.0625rem); line-height: 1.94; }
+  .greeting p { color: var(--muted); font-size: var(--lead-size); line-height: 1.94; }
   .greeting p span { display: block; text-wrap: pretty; }
   #projects, #recent { scroll-margin-top: 24px; }
   .posts { margin-top: 32px; }
@@ -79,14 +75,14 @@ const illustration = 'media/desk.webp';
     width: fit-content;
     min-height: 44px;
     color: var(--muted);
-    font-size: .875rem;
+    font-size: var(--nav-size);
     text-decoration: none;
   }
   .more:hover { color: var(--accent); }
   @media (max-width: 490px) {
-    .greeting { grid-template-columns: minmax(0, 1fr) 34%; padding-block: 32px 28px; row-gap: 16px; }
+    .greeting { grid-template-columns: minmax(0, 1fr) 36%; padding-block: 32px 28px; gap: 20px 10px; }
     .greeting > div { display: contents; }
-    h1 { grid-column: 1 / -1; font-size: clamp(1.375rem, 6.3vw, 1.8125rem); margin: 0; }
+    h1 { grid-column: 1 / -1; margin: 0; }
     .greeting p { line-height: 1.88; }
   }
 </style>

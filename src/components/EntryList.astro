@@ -37,7 +37,7 @@ const categories = [...new Set(entries.map(entry => entry.data.category))];
 
 <style>
   .list-heading {
-    margin: clamp(28px, 5vw, 40px) 0 18px;
+    margin: clamp(29px, 4vw, 44px) 0 20px;
     display: flex;
     align-items: center;
     flex-wrap: wrap;
@@ -52,7 +52,7 @@ const categories = [...new Set(entries.map(entry => entry.data.category))];
     border: none;
     background: none;
     color: var(--muted);
-    font-size: .875rem;
+    font-size: var(--nav-size);
     overflow-wrap: anywhere;
   }
   .categories button:hover { color: var(--accent); }

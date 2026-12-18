@@ -9,26 +9,21 @@ const { title, summary, category, date, draft } = post.data;
 <article data-category={category}>
   <a class="entry-link" href={sitePath('blog/' + post.id + '/')}>
     <div class="post-heading">
-      <Heading class="item-title">{title}</Heading>
+      <Heading class="entry-title">{title}</Heading>
       <div class="post-meta">
         {draft && <span class="draft">草稿</span>}
         <span>{category}</span>
         <time datetime={date}>{date}</time>
       </div>
     </div>
-    <p>{summary}</p>
+    <p class="entry-summary">{summary}</p>
   </a>
 </article>
 
 <style>
-  article { border-top: 1px solid var(--line); }
-  .entry-link { display: block; padding-block: 22px; color: inherit; text-decoration: none; overflow-wrap: anywhere; }
   .post-heading, .post-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; }
   .post-heading { justify-content: space-between; }
-  .item-title { font-size: 1.25rem; font-weight: 630; }
-  .entry-link:is(:hover, :focus-visible) .item-title { color: var(--accent); }
   .post-meta { color: var(--muted); font-size: .875rem; }
-  p { margin-top: 6px; color: var(--muted); text-wrap: pretty; }
   @media (max-width: 600px) {
     .post-meta { width: 100%; }
   }
