@@ -1,0 +1,132 @@
+---
+import { origins } from '../../giscus.json';
+import { site } from '../lib/site';
+import Icon from './Icon.astro';
+
+interface Props { term: string }
+const { term } = Astro.props;
+const { repo, repoId, category, categoryId } = site.comments;
+const origin = Astro.site?.origin;
+const preview = import.meta.env.DEV || !origin || !origins.includes(origin);
+---
+{(preview || (repoId && categoryId)) && (
+  <section class="comments" aria-label="评论" data-comment-term={term}>
+    <header>
+      <h2>评论</h2>
+      {preview ? <span class="draft">离线预览</span> :
+        <a href={`https://github.com/${repo}/discussions`}>前往 GitHub 讨论区 <Icon name="external" size={14} /></a>}
+    </header>
+    <p>通过 Giscus 留言后，你的 GitHub 用户名和评论会公开显示在 GitHub Discussions。</p>
+    {preview ? (
+      <div class="preview" id="comments">
+        <p>写下你的想法…</p>
+        <button type="button" class="button" disabled>使用 GitHub 登录</button>
+      </div>
+    ) : (
+      <>
+        <div class="feedback" hidden>
+          <span role="status"></span>
+          <button type="button" class="button" hidden>重试</button>
+        </div>
+        <noscript>启用 JavaScript 即可查看评论，也可以前往 GitHub 讨论区。</noscript>
+        <div class="giscus" id="comments" data-origin={origin} data-repo={repo}
+          data-repo-id={repoId} data-category={category} data-category-id={categoryId}></div>
+      </>
+    )}
+  </section>
+)}
+
+<script>
+  const container = document.querySelector<HTMLElement>('.comments .giscus');
+  // A production build can also be served locally by astro preview.
+  if (container && location.origin === container.dataset.origin) mountComments(container);
+
+  function mountComments(container: HTMLElement) {
+    const section = container.closest<HTMLElement>('.comments')!;
+    const feedback = section.querySelector<HTMLElement>('.feedback')!;
+    const status = feedback.querySelector('span')!;
+    const retry = feedback.querySelector('button')!;
+
+    const host = 'https://giscus.app';
+    const frame = () => container.querySelector('iframe');
+    const theme = () => document.documentElement.dataset.theme || 'preferred_color_scheme';
+    let timer: number;
+    let widgetFailed = false;
+
+    function syncTheme() {
+      frame()?.contentWindow?.postMessage({ giscus: { setConfig: { theme: theme() } } }, host);
+    }
+    new MutationObserver(syncTheme).observe(document.documentElement, { attributeFilter: ['data-theme'] });
+
+    function fail() {
+      window.clearTimeout(timer);
+      status.textContent = '评论暂时无法加载。';
+      feedback.hidden = retry.hidden = false;
+    }
+
+    window.addEventListener('message', event => {
+      if (event.origin !== host || event.source !== frame()?.contentWindow) return;
+      const message = event.data?.giscus;
+      // Giscus creates the discussion only on the first comment or reaction.
+      if (typeof message?.error === 'string' && !message.error.includes('Discussion not found')) {
+        // Even an error page reports its height. Keep the retry button until the next attempt.
+        widgetFailed = true;
+        fail();
+      } else if (message?.resizeHeight && !widgetFailed && !feedback.hidden) {
+        window.clearTimeout(timer);
+        feedback.hidden = true;
+        syncTheme();
+      }
+    });
+
+    function load() {
+      widgetFailed = false;
+      status.textContent = '正在加载评论…';
+      feedback.hidden = false;
+      retry.hidden = true;
+      timer = window.setTimeout(fail, 15000);
+      const iframe = frame();
+      if (iframe) {
+        iframe.src = iframe.src;
+        return;
+      }
+      const script = document.createElement('script');
+      script.src = host + '/client.js';
+      script.crossOrigin = 'anonymous';
+      script.onerror = fail;
+      const { repo, repoId, category, categoryId } = container.dataset;
+      Object.assign(script.dataset, {
+        repo, repoId, category, categoryId, mapping: 'specific', term: section.dataset.commentTerm, strict: '1',
+        lang: 'zh-CN', theme: theme(), inputPosition: 'top', reactionsEnabled: '1', emitMetadata: '0',
+      });
+      container.replaceChildren(script);
+    }
+
+    retry.addEventListener('click', load);
+    // Let the official client consume and remove the OAuth parameter immediately.
+    if (new URL(location.href).searchParams.has('giscus') || !('IntersectionObserver' in window)) {
+      load();
+    } else {
+      const observer = new IntersectionObserver(([entry]) => {
+        if (!entry.isIntersecting) return;
+        observer.disconnect();
+        load();
+      }, { rootMargin: '300px' });
+      observer.observe(container);
+    }
+  }
+</script>
+
+<style>
+  .comments { margin-top: clamp(40px, 6vw, 64px); padding-top: 26px; border-top: 1px solid var(--line); }
+  header, header a, .feedback { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
+  header a { margin-left: auto; gap: 5px; text-decoration: none; font-size: .875rem; }
+  header a:hover { text-decoration: underline; }
+  .comments > p, .feedback, .preview { font-size: .875rem; color: var(--muted); }
+  .comments > p { margin: 8px 0 22px; text-wrap: pretty; }
+  .preview { display: grid; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); padding: 16px; }
+  .preview p { min-height: 76px; font-size: 1rem; }
+  .preview .button { justify-self: end; }
+  .button { min-height: 40px; padding-inline: 14px; font-size: .875rem; }
+  .button:disabled { color: var(--muted); border-color: var(--line); background: var(--soft); cursor: default; box-shadow: none; }
+</style>

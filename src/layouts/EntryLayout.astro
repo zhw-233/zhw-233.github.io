@@ -2,6 +2,7 @@
 import type { MarkdownHeading } from 'astro';
 import type { CollectionEntry } from 'astro:content';
 import SiteLayout from './SiteLayout.astro';
+import Comments from '../components/Comments.astro';
 import Icon from '../components/Icon.astro';
 import { site, sitePath } from '../lib/site';
 import '../styles/prose.css';
@@ -34,5 +35,6 @@ const sections = headings.filter(heading => heading.depth === 2);
       <nav aria-label={tocLabel}><ul>{sections.map(heading => <li><a href={'#' + heading.slug}>{heading.text}</a></li>)}</ul></nav>
     </details>}
     <div class="prose"><slot /></div>
+    {!draft && entry.data.comments && <Comments term={entry.collection + '/' + (entry.data.commentId ?? entry.id)} />}
   </article>
 </SiteLayout>

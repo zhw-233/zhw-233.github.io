@@ -7,6 +7,8 @@ const entry = z.object({
   summary: z.string().min(1),
   category: z.string().min(1),
   draft: z.boolean().default(false),
+  comments: z.boolean().default(true),
+  commentId: z.string().trim().min(1).optional(),
 });
 
 const projects = defineCollection({

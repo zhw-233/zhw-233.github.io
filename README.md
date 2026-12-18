@@ -23,6 +23,7 @@ Astro 根据 [内容模型](src/content.config.ts) 读取 Markdown。[查询函�
 | 博客文章、日期、分类和标签 | `src/content/blog/`，创建首篇文章时自动建目录 |
 | 新文章和新项目的默认内容 | [templates/](templates/) |
 | 首页布局、卡片和文章列表 | [首页](src/pages/index.astro)、[ProjectCard](src/components/ProjectCard.astro)、[PostRow](src/components/PostRow.astro) |
+| 博客和项目评论 | [评论区](src/components/Comments.astro)、[仓库与分类](src/lib/site.ts)、[允许嵌入评论的来源](giscus.json) |
 | 全站配色、导航、页面宽度和正文排版 | [global.css](src/styles/global.css) 和 [prose.css](src/styles/prose.css)，组件的局部样式随组件放置 |
 | 站点图标、首页插画和可下载附件 | [public/favicon.png](public/favicon.png)、[public/media/](public/media/) 和按需创建的 `public/files/` |
 | 内容创建与构建检查 | [scripts/](scripts/) |
@@ -90,6 +91,23 @@ npm run new:project -- my-tool
 | 卡片图标 | `icon` 可选 `code`（默认）、`chart` 或 `image`。有封面时优先显示封面，其次是对照图中的压缩样张。 |
 | 项目 | `stack` 是技术栈列表，`repo` 是完整的源码仓库网址，`sourceDownload` 是可下载的本地源码包。`cover.path` 和 `cover.alt` 指定缩略图及其说明。 |
 | 图像对照项目 | `comparison.original`、`comparison.compressed` 和 `comparison.alt` 指定两份样张和说明。详情页可以切换两张图，体积按实际文件计算。 |
+
+## 评论区
+
+博客和项目详情页默认开启评论，草稿不显示评论区。运行 `npm run dev` 或按默认配置构建后预览，打开本机的 `/projects/imgshift/` 即可查看正文下方的评论区。本机和拉取请求预览不会连接 Giscus，登录按钮不可用。
+
+- 在 Markdown 文件顶部添加 `comments: false` 可隐藏该页评论区。已有的公开讨论仍保留在 GitHub 上。
+- 默认用内容类型和文件 ID 严格匹配讨论，例如 `projects/imgshift` 和 `blog/imgshift` 各有独立的评论。修改标题、正文或域名不改变匹配关系。
+- 把 `imgshift.md` 改名时，在新文件顶部添加 `commentId: imgshift` 即可沿用原讨论。只填旧 ID，保留原有子目录，省略类型前缀和 `.md`。构建会检查评论标识是否重复。
+
+### 首次启用线上评论
+
+1. 在公开仓库 `zhw-233/zhw-233.github.io` 启用 Discussions，创建名为 `Comments` 的公告类型分类。为该仓库安装 [Giscus 应用](https://github.com/apps/giscus)。
+2. 在 [Giscus 配置页](https://giscus.app/zh-CN) 选中上述仓库和分类，从生成的脚本中复制 `data-repo-id` 和 `data-category-id` 的值。
+3. 打开仓库的 **Settings → Secrets and variables → Actions → Variables**，依次将这两个值保存为 `PUBLIC_GISCUS_REPO_ID` 和 `PUBLIC_GISCUS_CATEGORY_ID`。它们会出现在网页中，只填写这两个公开 ID。无需个人访问令牌。
+4. 下次构建发布后生效。缺少任一 ID 时，正式站点隐藏评论区。若更换站点域名，请同步更新 [giscus.json](giscus.json) 的 `origins`，填写带协议的来源地址，省略路径和末尾斜杠。
+
+访客无需登录即可阅读。使用 GitHub 授权 Giscus 后可以评论、回复或添加表情回应。首次互动时 Giscus 会创建对应的讨论。用户名、头像和留言公开可见，维护者可在 GitHub Discussions 中管理评论。登录状态由 Giscus 使用浏览器本地存储中的加密令牌维持，详见 [Giscus 隐私说明](https://github.com/giscus/giscus/blob/main/PRIVACY-POLICY.md)。
 
 ## 检查发布版本
 

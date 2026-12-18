@@ -10,6 +10,8 @@ const mount = base === '/' ? '/' : base + '/';
 const files = new Set();
 const pages = new Map();
 const linkedFiles = new Set();
+const commentPages = new Map();
+const errors = [];
 
 for (const item of readdirSync(dist, { recursive: true, withFileTypes: true })) {
   if (!item.isFile()) continue;
@@ -26,6 +28,12 @@ for (const item of readdirSync(dist, { recursive: true, withFileTypes: true })) 
     if (href) links.add(decodeHTMLAttribute(href));
     if (src) links.add(decodeHTMLAttribute(src));
     if (property === 'og:image' && content) links.add(decodeHTMLAttribute(content));
+    if (node.attributes['data-comment-term']) {
+      const term = decodeHTMLAttribute(node.attributes['data-comment-term']);
+      const other = commentPages.get(term);
+      if (other) errors.push(`${other} 和 ${file} 使用了相同的评论标识「${term}」，请检查 commentId。`);
+      commentPages.set(term, file);
+    }
   });
   pages.set(file, { ids, links });
 }
@@ -47,7 +55,6 @@ function checkLink(link, from) {
   }
 }
 
-const errors = [];
 for (const [file, { links }] of pages) {
   const from = new URL(mount + file.replace(/(^|\/)index\.html$/, '$1'), origin);
   for (const link of links) {
