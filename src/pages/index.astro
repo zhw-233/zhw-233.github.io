@@ -1,6 +1,6 @@
 ---
 import SiteLayout from '../layouts/SiteLayout.astro';
-import ProjectCard from '../components/ProjectCard.astro';
+import ProjectRow from '../components/ProjectRow.astro';
 import PostRow from '../components/PostRow.astro';
 import Icon from '../components/Icon.astro';
 import { listPosts, listProjects } from '../lib/entries';
@@ -12,62 +12,81 @@ const recentPosts = posts.slice(0, site.home.posts);
 const illustration = 'media/desk.webp';
 ---
 <SiteLayout title={site.name + ' · 项目与博客'} section="home" image={illustration}>
-  <header class="hero">
-    <div class="intro">
-      <h1>你好呀，这里是 <span>{site.name}</span> 的小窝</h1>
+  <header class="greeting">
+    <div>
+      <h1>
+        你好呀，我是 <span class="name">
+          {site.name}
+          <svg viewBox="0 0 127 11" fill="none" stroke="currentColor" stroke-width="2.1"
+            stroke-linecap="round" preserveAspectRatio="none" aria-hidden="true">
+            <path d="M2 7Q43 0 123 4Q89 4 34 9" />
+          </svg>
+        </span>
+      </h1>
       <p>{site.intro.map(line => <span>{line}</span>)}</p>
-      <div class="actions">
-        <a class="button primary" href={sitePath('projects/')}>浏览项目 <Icon name="right" size={17} /></a>
-        <a class="button" href={site.github}>GitHub <Icon name="external" size={16} /></a>
-      </div>
     </div>
-    <img src={sitePath(illustration)} alt="" width="900" height="600" fetchpriority="high" />
+    <img src={sitePath(illustration)} alt="蓝发猫耳少女在用电脑，旁边睡着一只白猫" width="900" height="600" fetchpriority="high" />
   </header>
-  <section class="home-section" aria-labelledby="projects">
-    <header class="section-head">
-      <h2 id="projects">精选项目</h2>
-      {projects.length > homeProjects.length && <a href={sitePath('projects/')}>全部项目 <Icon name="right" size={16} /></a>}
-    </header>
+  <section id="projects" aria-labelledby="projects-title">
+    <h2 id="projects-title" class="sr-only">项目</h2>
     {homeProjects.length > 0
-      ? <div class="project-grid">{homeProjects.map(project => <ProjectCard {project} heading="h3" />)}</div>
+      ? homeProjects.map(project => <ProjectRow {project} home />)
       : <p>暂时还没有公开项目。</p>}
+    {projects.length > homeProjects.length && <a class="more" href={sitePath('projects/')}>全部项目 <Icon name="right" size={16} /></a>}
   </section>
-  {recentPosts.length > 0 && <section class="home-section" aria-labelledby="recent">
+  {recentPosts.length > 0 && <section class="posts" aria-labelledby="recent">
     <header class="section-head">
       <h2 id="recent">最近文章</h2>
-      <a href={sitePath('blog/')}>全部文章 <Icon name="right" size={16} /></a>
+      <a class="more" href={sitePath('blog/')}>全部文章 <Icon name="right" size={16} /></a>
     </header>
     {recentPosts.map(post => <PostRow {post} heading="h3" />)}
   </section>}
 </SiteLayout>
 
 <style>
-  .hero {
+  .greeting {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 39%;
+    grid-template-columns: minmax(0, 1fr) 32%;
     align-items: center;
-    gap: 20px;
-    padding-block: clamp(42px, 5vw, 64px) clamp(54px, 6vw, 80px);
+    gap: 12px;
+    padding-block: clamp(29px, 4vw, 46px) clamp(38px, 5vw, 54px);
   }
-  .hero img { width: 100%; }
-  h1 { font-size: clamp(2.25rem, 5.1vw, 3.75rem); font-weight: 740; line-height: 1.22; }
-  h1 span { color: var(--accent); white-space: nowrap; letter-spacing: -.055em; }
-  .intro p { margin-top: 18px; font-size: clamp(1rem, 1.5vw, 1.125rem); color: var(--muted); text-wrap: pretty; }
-  .intro p span { display: inline-block; }
-  .actions { display: flex; align-items: center; gap: 14px; margin-top: 30px; }
-  .home-section + .home-section { margin-top: 56px; }
-  .section-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 22px; }
-  .section-head h2 { font-size: clamp(1.35rem, 2.5vw, 1.625rem); scroll-margin-top: 24px; }
-  .section-head a { display: inline-flex; align-items: center; gap: 6px; font-size: .9rem; color: var(--muted); text-decoration: none; }
-  .section-head a:hover { color: var(--accent); }
-  @media (max-width: 720px) {
-    .hero { padding-block: 32px 48px; grid-template-columns: 1fr; text-align: center; gap: 24px; }
-    .hero img { grid-row: 1; width: min(64vw, 260px); justify-self: center; }
-    h1 { font-size: clamp(1.875rem, 8.5vw, 2.75rem); }
-    .intro p { margin-top: 12px; }
-    .actions { margin-top: 22px; justify-content: center; }
-    .section-head { margin-bottom: 14px; }
-    .section-head a { min-height: 44px; }
-    .home-section + .home-section { margin-top: 36px; }
+  .greeting img { width: 100%; }
+  h1 {
+    margin-bottom: 16px;
+    font: 600 clamp(1.5rem, 4.5vw, 2.375rem)/1.38 var(--serif);
+    letter-spacing: .02em;
+  }
+  .name {
+    position: relative;
+    display: inline-block;
+    color: var(--accent);
+    font: 655 1.06em/1.15 var(--sans);
+    letter-spacing: -.045em;
+  }
+  .name svg { position: absolute; left: -3%; bottom: -8px; width: 107%; height: 11px; }
+  .greeting p { color: var(--muted); font-size: clamp(.875rem, 2.08vw, 1.0625rem); line-height: 1.94; }
+  .greeting p span { display: block; text-wrap: pretty; }
+  #projects, #recent { scroll-margin-top: 24px; }
+  .posts { margin-top: 32px; }
+  .section-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+  .section-head h2 { font: 600 1.375rem/1.4 var(--serif); }
+  .more {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-left: auto;
+    width: fit-content;
+    min-height: 44px;
+    color: var(--muted);
+    font-size: .875rem;
+    text-decoration: none;
+  }
+  .more:hover { color: var(--accent); }
+  @media (max-width: 490px) {
+    .greeting { grid-template-columns: minmax(0, 1fr) 34%; padding-block: 32px 28px; row-gap: 16px; }
+    .greeting > div { display: contents; }
+    h1 { grid-column: 1 / -1; font-size: clamp(1.375rem, 6.3vw, 1.8125rem); margin: 0; }
+    .greeting p { line-height: 1.88; }
   }
 </style>

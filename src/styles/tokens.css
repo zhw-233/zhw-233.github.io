@@ -20,4 +20,6 @@
   --primary: #3659de;
   --primary-hover: #2446c2;
   --sans: Geist, "PingFang SC", "Noto Sans CJK SC", "Microsoft YaHei", sans-serif;
+  --serif: "Songti SC", "Noto Serif CJK SC", "Source Han Serif SC", STSong, SimSun, serif;
+  --pen: "Kaiti SC", STKaiti, KaiTi, FangSong, var(--serif);
 }

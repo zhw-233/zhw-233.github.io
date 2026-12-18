@@ -2,7 +2,6 @@
 import SiteLayout from '../../layouts/SiteLayout.astro';
 import EntryList from '../../components/EntryList.astro';
 import PostRow from '../../components/PostRow.astro';
-import Icon from '../../components/Icon.astro';
 import { listPosts } from '../../lib/entries';
 import { site, sitePath } from '../../lib/site';
 
@@ -12,14 +11,13 @@ const posts = await listPosts();
   <EntryList title="博客" entries={posts}>
     {posts.length > 0 ? posts.map(post => <PostRow {post} />) : (
       <div class="empty-state">
-        <Icon name="book" size={36} />
-        <p>暂时还没有公开文章。</p>
-        <a class="button" href={sitePath('projects/')}>看看项目 <Icon name="right" size={16} /></a>
+        <p>第一篇还没写出来 QwQ</p>
+        <p>先去看看我写的<a href={sitePath('projects/')}>小工具</a>吧。</p>
       </div>
     )}
   </EntryList>
 </SiteLayout>
 
 <style>
-  .empty-state { display: grid; justify-items: center; gap: 20px; padding: 62px 0; color: var(--muted); }
+  .empty-state p + p { margin-top: 12px; }
 </style>

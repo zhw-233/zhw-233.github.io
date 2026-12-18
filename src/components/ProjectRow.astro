@@ -1,0 +1,89 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import { sitePath } from '../lib/site';
+import { comparisonSizes, projectCover } from '../lib/project-media';
+import ProjectSketch from './ProjectSketch.astro';
+
+interface Props { project: CollectionEntry<'projects'>; home?: boolean }
+const { project, home = false } = Astro.props;
+const { data } = project;
+const Heading = home ? 'h3' : 'h2';
+const cover = projectCover(data);
+const sizes = data.comparison && comparisonSizes(data.comparison);
+---
+<article class:list={{ home }} data-category={data.category}>
+  <a href={sitePath('projects/' + project.id + '/')}>
+    {(home || cover) && <div class="visual">
+      {cover
+        ? <img src={sitePath(cover.path)} alt={cover.alt} loading="lazy" decoding="async" />
+        : <ProjectSketch icon={data.icon} />}
+    </div>}
+    <div class="description">
+      <div class="title">
+        <Heading>{data.title}</Heading>
+        {home && data.status && <span class="status">
+          {data.status}
+          <svg viewBox="0 0 68 32" fill="none" stroke="currentColor" stroke-width="1.25" preserveAspectRatio="none" aria-hidden="true">
+            <path d="M55 5C39-1 3 2 2 16c-1 16 59 19 63 2C68 7 49 4 32 4" />
+          </svg>
+        </span>}
+      </div>
+      <p>{home ? data.homeSummary ?? data.summary : data.summary}</p>
+      {sizes && <small>{sizes.original} → {sizes.compressed}</small>}
+      {!home && data.stack.length > 0 && <span class="tech">{data.stack.join(' / ')}</span>}
+    </div>
+  </a>
+</article>
+
+<style>
+  article { border-top: 1px solid var(--line); }
+  .home { border-top: 1px dashed color-mix(in srgb, var(--muted) 28%, var(--paper)); }
+  a {
+    display: flex;
+    align-items: center;
+    gap: clamp(14px, 3.15vw, 28px);
+    padding-block: 18px;
+    text-decoration: none;
+    color: inherit;
+    overflow-wrap: anywhere;
+  }
+  .visual { flex: 0 0 clamp(68px, 12vw, 100px); }
+  .visual img { width: 100%; aspect-ratio: 3 / 2; object-fit: cover; border-radius: 4px; }
+  .description { min-width: 0; }
+  .title { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; }
+  h2, h3 { font-size: 1.1875rem; line-height: 1.42; font-weight: 625; letter-spacing: -.032em; }
+  h3 { font-size: clamp(1.125rem, 2.8vw, 1.375rem); }
+  a:is(:hover, :focus-visible) :is(h2, h3) {
+    color: var(--accent);
+    text-decoration: underline 1px;
+    text-underline-offset: 5px;
+  }
+  .status {
+    position: relative;
+    margin-right: .6em;
+    color: var(--accent);
+    font: .9375rem/1.5 var(--pen);
+    transform: rotate(-5deg);
+  }
+  .status svg { position: absolute; left: -.54em; top: -22%; width: calc(100% + 1.08em); height: 144%; }
+  p { margin-top: 5px; font-size: .9375rem; line-height: 1.8; text-wrap: pretty; }
+  .home p { color: var(--muted); font-size: clamp(.875rem, 1.9vw, .9375rem); text-wrap: balance; }
+  small, .tech { display: block; margin-top: 5px; color: var(--muted); font: .8125rem/1.6 var(--mono); }
+  @media (max-width: 610px) {
+    .status { font-size: .8125rem; }
+  }
+  @media (max-width: 490px) {
+    .home a {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 53px;
+      min-height: 134px;
+      align-content: center;
+      gap: 10px 12px;
+      padding-block: 16px 20px;
+    }
+    .home .description { display: contents; }
+    .home .visual { grid-column: 2; grid-row: 1; }
+    .home .title { grid-column: 1; grid-row: 1; gap: 8px 12px; }
+    .home :is(p, small) { grid-column: 1 / -1; margin: 0; }
+  }
+</style>

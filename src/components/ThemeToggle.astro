@@ -2,8 +2,8 @@
 import Icon from './Icon.astro';
 ---
 <button type="button" id="theme-toggle" aria-label="切换外观" hidden>
-  <span class="moon"><Icon name="moon" size={20} /></span>
-  <span class="sun"><Icon name="sun" size={20} /></span>
+  <span class="moon"><Icon name="moon" size={18} /></span>
+  <span class="sun"><Icon name="sun" size={18} /></span>
 </button>
 <script>
   const toggle = document.querySelector<HTMLButtonElement>('#theme-toggle')!;
@@ -30,8 +30,9 @@ import Icon from './Icon.astro';
   button {
     display: grid;
     place-items: center;
-    width: 40px;
-    height: 40px;
+    width: 44px;
+    height: 44px;
+    margin-right: -10px;
     padding: 0;
     border: none;
     border-radius: 50%;

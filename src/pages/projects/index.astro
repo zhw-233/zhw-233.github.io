@@ -1,6 +1,6 @@
 ---
 import SiteLayout from '../../layouts/SiteLayout.astro';
-import ProjectCard from '../../components/ProjectCard.astro';
+import ProjectRow from '../../components/ProjectRow.astro';
 import EntryList from '../../components/EntryList.astro';
 import { listProjects } from '../../lib/entries';
 import { site } from '../../lib/site';
@@ -10,7 +10,7 @@ const projects = await listProjects();
 <SiteLayout title={'项目 · ' + site.name} section="projects">
   <EntryList title="项目" entries={projects}>
     {projects.length > 0
-      ? <div class="project-grid">{projects.map(project => <ProjectCard {project} />)}</div>
+      ? projects.map(project => <ProjectRow {project} />)
       : <p>暂时还没有公开项目。</p>}
   </EntryList>
 </SiteLayout>

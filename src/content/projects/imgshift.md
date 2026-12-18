@@ -1,6 +1,7 @@
 ---
 title: ImgShift-Tool
 summary: 转换图片格式、压缩图片文件的小工具
+homeSummary: 大一下的 C 语言期末作业。那会儿嫌改图片格式和大小太烦，就写了它。
 category: 图像工具
 icon: image
 order: 2

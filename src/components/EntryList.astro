@@ -37,28 +37,33 @@ const categories = [...new Set(entries.map(entry => entry.data.category))];
 
 <style>
   .list-heading {
-    margin: clamp(30px, 6vw, 56px) 0 28px;
+    margin: clamp(28px, 5vw, 40px) 0 18px;
     display: flex;
     align-items: center;
     flex-wrap: wrap;
     justify-content: space-between;
     gap: 16px;
   }
-  .categories { display: flex; flex-wrap: wrap; gap: 6px; }
+  .categories { display: flex; flex-wrap: wrap; gap: 12px; }
   .categories button {
-    min-height: 40px;
-    padding: 5px 14px;
+    min-height: 44px;
+    min-width: 44px;
+    padding: 0;
     border: none;
-    border-radius: 9px;
     background: none;
     color: var(--muted);
-    font-size: .9rem;
+    font-size: .875rem;
     overflow-wrap: anywhere;
   }
-  .categories button:hover { background: var(--soft); }
-  .categories button[aria-pressed="true"] { color: var(--accent); background: var(--tint); font-weight: 600; }
+  .categories button:hover { color: var(--accent); }
+  .categories button[aria-pressed="true"] {
+    color: var(--accent);
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: .4em;
+  }
   @media (max-width: 600px) {
-    .list-heading { flex-direction: column; align-items: start; margin-bottom: 20px; }
-    .categories button { padding-inline: 12px; min-height: 44px; }
+    .list-heading { flex-direction: column; align-items: start; gap: 6px; }
+    .categories button { text-align: left; }
   }
 </style>
