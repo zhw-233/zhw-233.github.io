@@ -1,0 +1,23 @@
+@font-face {
+  font-family: Geist;
+  src: url('@fontsource-variable/geist/files/geist-latin-wght-normal.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: light dark;
+  --paper: light-dark(#fcfdff, #101421);
+  --surface: light-dark(#fff, #191f30);
+  --ink: light-dark(#141c33, #edf1ff);
+  --muted: light-dark(#58637a, #aebad3);
+  --accent: light-dark(#3659de, #92acff);
+  --tint: light-dark(#eaf0ff, #253461);
+  --line: light-dark(#e0e5ef, #313a50);
+  --soft: light-dark(#f3f5fa, #252e42);
+  --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace;
+  --primary: #3659de;
+  --primary-hover: #2446c2;
+  --sans: Geist, "PingFang SC", "Noto Sans CJK SC", "Microsoft YaHei", sans-serif;
+}

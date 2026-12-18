@@ -1,0 +1,116 @@
+/* Shared by the offline preview and the editor inside Giscus. */
+.gsc-comment-box {
+  --pad: clamp(12px, 3vw, 18px);
+  position: relative;
+  min-width: 0;
+  font: 500 .875rem/1.5 var(--sans);
+  color: var(--ink);
+  background: var(--surface);
+}
+.gsc-comment-box:not(.gsc-comment-box-is-reply) {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: 0 2px 4px #13274b05;
+}
+.gsc-comment-box:has(textarea:focus) {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.gsc-comment-box .gsc-comment-box-tabs {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px var(--pad) 0;
+  border-bottom: 0;
+  background: transparent;
+}
+/* Giscus scopes its utility classes to #__next. */
+:is(#__next, .comments) .gsc-comment-box-tabs > div:first-child { display: flex; gap: 4px; margin: 0; }
+:is(#__next, .comments) .gsc-comment-box-tabs > div:first-child button {
+  min-height: 34px;
+  margin: 0;
+  padding: 5px 14px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--muted);
+}
+:is(#__next, .comments) .gsc-comment-box-tabs > div:first-child .color-bg-canvas {
+  color: var(--accent);
+  background: var(--tint);
+  font-weight: 620;
+}
+#__next .gsc-comment-box-tabs button:not(.color-bg-canvas):hover,
+.gsc-comment-box .gsc-comment-box-markdown-hint:hover { background: var(--soft); color: var(--accent); }
+.gsc-comment-box .gsc-comment-box-md-toolbar { margin: 0; }
+.gsc-comment-box .gsc-comment-box-main { margin: 0 var(--pad); }
+.gsc-comment-box .gsc-comment-box-write:focus-within { box-shadow: none; }
+.gsc-comment-box .gsc-comment-box-textarea,
+.gsc-comment-box .gsc-comment-box-preview {
+  display: block;
+  width: 100%;
+  min-height: 124px;
+  border: 0;
+  padding: 16px 2px;
+  color: var(--ink);
+  background: transparent;
+  font: 400 max(1rem, 16px)/1.75 var(--sans);
+  overflow-wrap: anywhere;
+  resize: vertical;
+}
+.gsc-comment-box textarea.gsc-is-fixed-width { font-family: var(--mono); }
+.gsc-comment-box textarea::placeholder { color: var(--muted); opacity: .85; }
+.gsc-comment-box :disabled { cursor: default; opacity: 1; }
+.gsc-comment-box textarea:focus { outline: none; box-shadow: none; }
+
+/* Keep the Markdown help beside the typography toggle, out of the writing area. */
+.gsc-comment-box .gsc-comment-box-textarea-extras {
+  position: absolute;
+  inset: 12px calc(var(--pad) + 36px) auto auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.gsc-comment-box :is(.gsc-comment-box-markdown-hint, .gsc-toolbar-item) {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  color: var(--muted);
+}
+#__next .gsc-comment-box-markdown-hint svg { margin: 0; }
+.gsc-comment-box .gsc-comment-box-bottom {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 var(--pad);
+  border-top: 1px solid var(--line);
+  padding: 12px 0;
+}
+.gsc-comment-box-bottom > .link-secondary { text-decoration: none; }
+.gsc-comment-box-bottom .gsc-comment-box-buttons { display: flex; gap: 8px; margin-left: auto; }
+:is(#__next, .comments) .gsc-comment-box-buttons .btn {
+  margin: 0;
+  padding: 0 18px;
+  min-height: 40px;
+  border-radius: 10px;
+  font: 580 .9rem/1.4 var(--sans);
+  box-shadow: none;
+}
+.gsc-comment-box-buttons .btn-primary {
+  color: white;
+  background: var(--primary);
+  border: 1px solid transparent;
+}
+.gsc-comment-box-buttons .btn-primary:not(:disabled):hover { background: var(--primary-hover); }
+.gsc-comment-box-buttons .btn-primary:disabled {
+  color: var(--accent);
+  background: var(--tint);
+  border-color: transparent;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .gsc-comment-box { transition: border-color .16s, box-shadow .16s; }
+  .gsc-comment-box :is(button, a) { transition: background-color .16s, color .16s; }
+}

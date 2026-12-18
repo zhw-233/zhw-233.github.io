@@ -1,0 +1,4 @@
+@import url('https://giscus.app/themes/light.css');
+@import './giscus.css';
+
+:root { color-scheme: light; }

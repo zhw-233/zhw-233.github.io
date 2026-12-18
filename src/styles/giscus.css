@@ -1,0 +1,59 @@
+/* Giscus runs in a separate document. Reuse the site palette and editor rules. */
+@import './tokens.css';
+@import './comment-box.css';
+
+html body { font-family: var(--sans); background: var(--paper); }
+html main {
+  --color-fg-default: var(--ink);
+  --color-fg-muted: var(--muted);
+  --color-fg-subtle: var(--muted);
+  --color-canvas-default: var(--surface);
+  --color-canvas-overlay: var(--surface);
+  --color-canvas-inset: var(--soft);
+  --color-canvas-subtle: var(--soft);
+  --color-border-default: var(--line);
+  --color-border-muted: var(--line);
+  --color-accent-fg: var(--accent);
+  --color-accent-emphasis: var(--accent);
+  --color-accent-subtle: var(--tint);
+  --color-btn-bg: var(--surface);
+  --color-btn-text: var(--ink);
+  --color-btn-border: var(--line);
+  --color-btn-hover-bg: var(--soft);
+  --color-btn-hover-border: var(--accent);
+  --color-segmented-control-bg: transparent;
+  --color-segmented-control-button-bg: var(--tint);
+  --color-segmented-control-button-selected-border: transparent;
+}
+main :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* Place comment totals and reactions on the same row when space permits. */
+main .gsc-main { flex-flow: row wrap; gap: 14px; align-items: center; }
+main .gsc-comments { display: contents; }
+main .gsc-header { order: -1; flex: 1 1 auto; flex-wrap: wrap; }
+main .gsc-reactions { flex: 0 1 auto; flex-flow: row wrap; align-items: center; justify-content: flex-end; gap: 10px; margin-left: auto; }
+#__next .gsc-reactions > div { margin-top: 0; justify-content: flex-end; }
+#__next .gsc-reactions .gsc-direct-reaction-buttons:empty { display: none; }
+main .gsc-reactions .gsc-reactions-menu { order: 1; }
+main .gsc-reactions-count { font-size: .875rem; font-weight: 500; color: var(--muted); }
+main .gsc-reactions-button { width: 32px; height: 32px; }
+main .gsc-reactions-button:hover { color: var(--accent); background: var(--tint); }
+main .gsc-reactions-popover { border-radius: 12px; }
+.gsc-reactions .gsc-reactions-popover.bottom { inset-inline: auto 0; }
+.gsc-reactions .gsc-reactions-popover.open.bottom::before { inset-inline: auto 8px; }
+.gsc-reactions .gsc-reactions-popover.open.bottom::after { inset-inline: auto 9px; }
+main .BtnGroup-item--selected .btn { color: var(--accent); }
+#__next .gsc-header a { text-decoration: none; }
+#__next .gsc-header a:hover { text-decoration: underline; }
+main .gsc-left-header em { font-style: normal; }
+main .gsc-timeline { width: 100%; min-width: 0; }
+#__next .gsc-comment > .color-bg-primary { border-radius: 14px; }
+main .gsc-reply-box, main .gsc-replies { border-end-start-radius: 14px; border-end-end-radius: 14px; }
+main .markdown { line-height: 1.75; overflow-wrap: anywhere; }
+main .markdown :is(pre, code) { font-family: var(--mono); }
+
+@media (max-width: 520px) {
+  main .gsc-header:has(.gsc-right-header) { display: contents; }
+  .gsc-header:has(.gsc-right-header) .gsc-left-header { order: -2; flex-basis: 100%; }
+  main .gsc-right-header { order: -1; }
+}

@@ -24,7 +24,7 @@ Astro 根据 [内容模型](src/content.config.ts) 读取 Markdown。[查询函�
 | 新文章和新项目的默认内容 | [templates/](templates/) |
 | 首页布局、卡片和文章列表 | [首页](src/pages/index.astro)、[ProjectCard](src/components/ProjectCard.astro)、[PostRow](src/components/PostRow.astro) |
 | 博客和项目评论 | [评论区](src/components/Comments.astro)、[仓库与分类](src/lib/site.ts)、[允许嵌入评论的来源](giscus.json) |
-| 全站配色、导航、页面宽度和正文排版 | [global.css](src/styles/global.css) 和 [prose.css](src/styles/prose.css)，组件的局部样式随组件放置 |
+| 全站配色、导航、页面宽度和正文排版 | [tokens.css](src/styles/tokens.css)、[global.css](src/styles/global.css) 和 [prose.css](src/styles/prose.css)，组件的局部样式随组件放置 |
 | 站点图标、首页插画和可下载附件 | [public/favicon.png](public/favicon.png)、[public/media/](public/media/) 和按需创建的 `public/files/` |
 | 内容创建与构建检查 | [scripts/](scripts/) |
 
@@ -95,6 +95,8 @@ npm run new:project -- my-tool
 ## 评论区
 
 博客和项目详情页默认开启评论，草稿不显示评论区。运行 `npm run dev` 或按默认配置构建后预览，打开本机的 `/projects/imgshift/` 即可查看正文下方的评论区。本机和拉取请求预览不会连接 Giscus，登录按钮不可用。
+
+[编辑框样式](src/styles/comment-box.css)由离线预览和线上评论区共用。Giscus 在独立的 iframe 里显示评论，[评论主题](src/styles/giscus.css)通过[浅色](src/styles/giscus-light.css)和[深色](src/styles/giscus-dark.css)两个入口加载，跟随网站的外观切换。迁移托管服务时，需允许 `https://giscus.app` 跨域读取本站主题 CSS 和字体。
 
 - 在 Markdown 文件顶部添加 `comments: false` 可隐藏该页评论区。已有的公开讨论仍保留在 GitHub 上。
 - 默认用内容类型和文件 ID 严格匹配讨论，例如 `projects/imgshift` 和 `blog/imgshift` 各有独立的评论。修改标题、正文或域名不改变匹配关系。
