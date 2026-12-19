@@ -101,7 +101,7 @@ status: 开发中
 <details>
 <summary>评论区和 Giscus</summary>
 
-本地和拉取请求里看到的是离线预览，登录按钮点不了。线上留言会公开显示在 [GitHub Discussions](https://github.com/zhw-233/zhw-233.github.io/discussions)，用 GitHub 授权后就能留言或回复。[Giscus 隐私说明](https://github.com/giscus/giscus/blob/main/PRIVACY-POLICY.md)
+本地和拉取请求里看到的是离线预览，登录按钮点不了。线上点击「加载评论」才会连接 Giscus，从 GitHub 登录返回时会自动接着加载。留言和 GitHub 用户名会公开显示在 [GitHub Discussions](https://github.com/zhw-233/zhw-233.github.io/discussions)。[Giscus 隐私说明](https://github.com/giscus/giscus/blob/main/PRIVACY-POLICY.md)
 
 草稿没有评论区。单独关掉某一页的评论，加一行 `comments: false` 就行，原来的讨论还在。
 
