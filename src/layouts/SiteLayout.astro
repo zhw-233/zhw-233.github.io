@@ -9,7 +9,7 @@ interface Props {
   description?: string;
   section?: 'home' | 'projects' | 'blog';
   article?: boolean;
-  image?: string;
+  image?: { path: string; alt: string; width: number; height: number };
   notFound?: boolean;
 }
 
@@ -21,7 +21,7 @@ const navigation = [
 ];
 const isDetail = navigation.some(item => item.id === section && item.href !== Astro.url.pathname);
 const canonical = !notFound && Astro.site && new URL(Astro.url.pathname, Astro.site).href;
-const shareImage = Astro.site && image && new URL(sitePath(image), Astro.site).href;
+const shareImage = image && (Astro.site ? new URL(sitePath(image.path), Astro.site).href : sitePath(image.path));
 ---
 <!doctype html>
 <html lang="zh-CN">
@@ -41,8 +41,16 @@ const shareImage = Astro.site && image && new URL(sitePath(image), Astro.site).h
     {canonical && <link rel="canonical" href={canonical} />}
     {canonical && <meta name="giscus:backlink" content={canonical} />}
     {canonical && <meta property="og:url" content={canonical} />}
-    {shareImage && <meta property="og:image" content={shareImage} />}
-    <link rel="icon" type="image/png" sizes="128x128" href={sitePath('favicon.png')} />
+    {image && shareImage && <>
+      <meta property="og:image" content={shareImage} />
+      <meta property="og:image:alt" content={image.alt} />
+      <meta property="og:image:width" content={String(image.width)} />
+      <meta property="og:image:height" content={String(image.height)} />
+      <meta name="twitter:card" content="summary_large_image" />
+      <meta name="twitter:image" content={shareImage} />
+      <meta name="twitter:image:alt" content={image.alt} />
+    </>}
+    <link rel="icon" type="image/png" sizes="128x128" href={sitePath(site.avatar)} />
     <script is:inline>
       try {
         const saved = localStorage.getItem('zhw-theme');
@@ -54,7 +62,7 @@ const shareImage = Astro.site && image && new URL(sitePath(image), Astro.site).h
     <a href="#main" class="skip-link">跳到正文</a>
     <header class="site-header shell">
       <a class="brand-link" href={sitePath()} aria-label={site.name + ' 首页'}>
-        <img src={sitePath('favicon.png')} width="30" height="30" alt="" />
+        <img src={sitePath(site.avatar)} width="30" height="30" alt="" />
         {site.name}
       </a>
       <nav class="main-nav" aria-label="主导航">

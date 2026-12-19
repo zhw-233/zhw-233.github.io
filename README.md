@@ -81,6 +81,10 @@ status: 开发中
 - 项目用 `stack` 列技术栈，`repo` 填 GitHub 等代码仓库的完整网址。提供源码包的话，把文件路径填在 `sourceDownload` 里。
 - 想对比压缩前后的图片，填上 `comparison.original`、`comparison.compressed` 和 `comparison.alt`。详情页会算出两张图的大小，还能来回切换。没单独设封面时用压缩后的图。
 
+分享链接时用的图会在构建时自动生成，和正文里的项目封面分开。公开文章和项目各有一张 1200 × 630 的 PNG，比如 [ImgShift-Tool 的分享图](https://zhw-233.github.io/share/projects/imgshift.png)。本地预览时打开 `/share/projects/imgshift.png` 就能看，博客把 `projects` 换成 `blog`。草稿不生成分享图。
+
+[生成脚本](src/lib/share-image.ts)用头像、首页插画和[手绘底图](src/lib/share-paper.svg)排版。标题和摘要太长时只在图上省略末尾。霞鹜文楷随 `jiki-fonts` 安装，只在构建时使用。
+
 </details>
 
 <details>

@@ -20,6 +20,7 @@ for (const item of readdirSync(dist, { recursive: true, withFileTypes: true })) 
   if (!file.endsWith('.html')) continue;
   const ids = new Set();
   const links = new Set();
+  const images = new Map();
   const html = parse(readFileSync(join(dist, file), 'utf8'));
   walkSync(html, node => {
     if (node.type !== ELEMENT_NODE) return;
@@ -27,7 +28,12 @@ for (const item of readdirSync(dist, { recursive: true, withFileTypes: true })) 
     if (id) ids.add(decodeHTMLAttribute(id));
     if (href) links.add(decodeHTMLAttribute(href));
     if (src) links.add(decodeHTMLAttribute(src));
-    if (property === 'og:image' && content) links.add(decodeHTMLAttribute(content));
+    const key = property || node.attributes.name;
+    if (node.name === 'meta' && (key === 'og:image' || key === 'twitter:image') && content) {
+      const url = decodeHTMLAttribute(content);
+      images.set(key, url);
+      links.add(url);
+    }
     if (node.attributes['data-comment-term']) {
       const term = decodeHTMLAttribute(node.attributes['data-comment-term']);
       const other = commentPages.get(term);
@@ -35,6 +41,14 @@ for (const item of readdirSync(dist, { recursive: true, withFileTypes: true })) 
       commentPages.set(term, file);
     }
   });
+  const entry = file.match(/^((?:blog|projects)\/.+)\/index\.html$/);
+  if (entry) {
+    const path = mount + 'share/' + entry[1] + '.png';
+    const expected = process.env.SITE_URL ? new URL(path, origin).href : path;
+    if (images.get('og:image') !== expected || images.get('twitter:image') !== expected) {
+      errors.push(`${file} 的分享图应指向 ${expected}`);
+    }
+  }
   pages.set(file, { ids, links });
 }
 
@@ -69,6 +83,11 @@ for (const [file, { links }] of pages) {
   }
 }
 if (!pages.has('index.html')) errors.push('缺少首页 dist/index.html');
+for (const file of files) {
+  if (file.startsWith('share/') && file.endsWith('.png') && !linkedFiles.has(file)) {
+    errors.push(`分享图 ${file} 没有对应的公开页面，请检查草稿设置。`);
+  }
+}
 if (errors.length) {
   console.error(errors.join('\n'));
   process.exitCode = 1;

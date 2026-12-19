@@ -10,11 +10,15 @@ import '../styles/prose.css';
 interface Props {
   entry: CollectionEntry<'projects' | 'blog'>;
   headings: MarkdownHeading[];
-  image?: string;
 }
-const { entry, headings, image } = Astro.props;
+const { entry, headings } = Astro.props;
 const { title, summary, draft } = entry.data;
 const isPost = entry.collection === 'blog';
+const image = draft ? undefined : {
+  path: `share/${entry.collection}/${entry.id}.png`,
+  alt: `${site.name} 的${isPost ? '博客' : '项目'} · ${title}`,
+  width: 1200, height: 630,
+};
 const tocLabel = isPost ? '文章目录' : '项目目录';
 const sections = headings.filter(heading => heading.depth === 2);
 ---
