@@ -80,8 +80,6 @@ main:focus { outline: none; }
 .button:hover { color: var(--accent); border-color: var(--accent); }
 .backlink { margin-top: 28px; color: var(--muted); font-size: var(--nav-size); }
 .draft { color: var(--accent); background: var(--tint); padding: 0 .5em; border-radius: 5px; font-size: .8125rem; }
-.page-intro { padding: 56px 0; }
-.page-intro p { margin-top: 12px; font-size: var(--lead-size); }
 
 .entry-link {
   display: block;

@@ -1,10 +1,20 @@
 ---
 import SiteLayout from '../layouts/SiteLayout.astro';
+import LostCat from '../components/LostCat.astro';
 import { site, sitePath } from '../lib/site';
 ---
 <SiteLayout title={'找不到这一页 · ' + site.name} notFound>
-  <header class="page-intro">
-    <h1>找不到这一页</h1>
-    <p>去<a href={sitePath('projects/')}>项目列表</a>看看。</p>
-  </header>
+  <section class="missing">
+    <LostCat />
+    <nav aria-label="继续浏览">
+      <a href={sitePath()}>回到首页</a>
+      <a href={sitePath('projects/')}>项目列表</a>
+    </nav>
+  </section>
 </SiteLayout>
+
+<style>
+  .missing { padding-block: clamp(40px, 10vh, 100px) 24px; text-align: center; }
+  nav { display: flex; justify-content: center; gap: 24px; margin-top: 12px; }
+  nav a { display: inline-flex; align-items: center; min-height: 44px; }
+</style>
