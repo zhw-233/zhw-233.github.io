@@ -10,12 +10,18 @@ const mount = base === '/' ? '/' : base + '/';
 const files = new Set();
 const pages = new Map();
 const linkedFiles = new Set();
+const publicRoot = resolve('public');
+const standaloneFiles = new Set(['licenses/Geist-OFL.txt', 'robots.txt', 'CNAME']);
 const commentPages = new Map();
 const errors = [];
 
 for (const item of readdirSync(dist, { recursive: true, withFileTypes: true })) {
-  if (!item.isFile()) continue;
   const file = relative(dist, join(item.parentPath, item.name)).split(sep).join('/');
+  if (item.isSymbolicLink() || item.name.startsWith('.')) {
+    errors.push(`构建目录包含隐藏文件或符号链接，请检查 ${file}。`);
+    continue;
+  }
+  if (!item.isFile()) continue;
   files.add(file);
   if (!file.endsWith('.html')) continue;
   const ids = new Set();
@@ -83,6 +89,16 @@ for (const [file, { links }] of pages) {
   }
 }
 if (!pages.has('index.html')) errors.push('缺少首页 dist/index.html');
+if (!pages.get('404.html')?.ids.has('lost-cat')) errors.push('缺少自定义 404 页面。');
+
+// Astro copies public/ verbatim, including files used only by drafts.
+for (const item of readdirSync(publicRoot, { recursive: true, withFileTypes: true })) {
+  if (item.isDirectory()) continue;
+  const file = relative(publicRoot, join(item.parentPath, item.name)).split(sep).join('/');
+  if (item.isSymbolicLink() || (!linkedFiles.has(file) && !standaloneFiles.has(file))) {
+    errors.push(`public/${file} 是符号链接或没有公开页面引用，请核对后再发布。私人附件请移出仓库。`);
+  }
+}
 for (const file of files) {
   if (file.startsWith('share/') && file.endsWith('.png') && !linkedFiles.has(file)) {
     errors.push(`分享图 ${file} 没有对应的公开页面，请检查草稿设置。`);
@@ -93,9 +109,4 @@ if (errors.length) {
   process.exitCode = 1;
 } else {
   console.log(`已检查 ${pages.size} 个静态页面的站内链接、锚点与引用文件（${mount}）。`);
-  const unlinked = [...files].filter(file => /^(media|files)\//.test(file) && !linkedFiles.has(file));
-  if (unlinked.length) {
-    console.warn('以下素材没有出现在正式页面的直接链接中，清理前请核对草稿、样式和脚本。');
-    for (const file of unlinked.sort()) console.warn('  public/' + file);
-  }
 }

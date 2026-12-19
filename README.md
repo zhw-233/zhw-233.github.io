@@ -35,9 +35,9 @@ npm run new:project -- my-tool
 
 文件名会变成网址。标题随便改，简历里已经贴过链接的项目就别改文件名了。
 
-写完把 `draft: true` 改成 `draft: false`。跑一次 `npm run build`，再用 `npm run preview` 看看。推到 `main` 后，GitHub Actions 会自动发布。[部署记录在这里](https://github.com/zhw-233/zhw-233.github.io/actions/workflows/pages.yml)。
+只有明确写了 `draft: false` 才会发布。漏写这一行的文章和项目按草稿处理。写完跑一次 `npm run build`，再用 `npm run preview` 看看。推到 `main` 后，GitHub Actions 会自动发布。[部署记录在这里](https://github.com/zhw-233/zhw-233.github.io/actions/workflows/pages.yml)。
 
-**私人草稿别推上来。** 网站会跳过草稿，公开仓库里照样能看到原文和附件。
+**私人草稿、附件和开发笔记都放在仓库外。** 公开仓库里能看到提交过的原文和历史版本。`public/` 里的文件会直接复制到网站，包括草稿引用的图片。开发服务器能预览草稿，只在本机使用。
 
 ## 备忘
 
@@ -120,7 +120,7 @@ status: 开发中
 <details>
 <summary>构建没过，或者要重新部署</summary>
 
-先跑 `npm run build`。[检查脚本](scripts/check-site.mjs)会列出坏链接所在的页面和目标地址，也会检查锚点、图片、下载文件和重复的评论 ID。没被页面直接引用的素材只会提示，草稿或 CSS 可能还在用，别急着删。
+先跑 `npm run build`。[检查脚本](scripts/check-site.mjs)会检查站内链接、锚点、分享图、下载文件和重复的评论 ID。构建目录里有隐藏文件、符号链接，或 `public/` 里有未被公开页面引用的文件时，检查会阻止部署。只由 CSS 引用的素材可以放在 `src/` 下让 Astro 打包。确认要单独公开的文件可以列在检查脚本的 `standaloneFiles` 里。
 
 [发布流程](.github/workflows/pages.yml)从 GitHub Pages 读取 `SITE_URL` 和 `BASE_PATH`。仓库的 **Settings → Pages → Source** 选 **GitHub Actions**。推送到 `main` 后，检查通过就会发布 `dist/`。手动重跑可以去 **Actions → Portfolio Pages → Run workflow** 选 `main`。
 

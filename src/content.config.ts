@@ -6,7 +6,8 @@ const entry = z.object({
   title: z.string().min(1),
   summary: z.string().min(1),
   category: z.string().min(1),
-  draft: z.boolean().default(false),
+  // Only an explicit draft: false makes an entry public.
+  draft: z.boolean().default(true),
   comments: z.boolean().default(true),
   commentId: z.string().trim().min(1).optional(),
 });
