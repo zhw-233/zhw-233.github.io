@@ -19,6 +19,7 @@ const tocLabel = isPost ? '文章目录' : '项目目录';
 const sections = headings.filter(heading => heading.depth === 2);
 ---
 <SiteLayout title={title + ' · ' + site.name} description={summary} section={entry.collection} article={isPost} {image}>
+  {isPost && <progress class="reading-progress" aria-label="文章阅读进度" value="0" hidden></progress>}
   <article class="detail">
     <a class="backlink" href={sitePath(entry.collection + '/')}><Icon name="left" size={16} /> {isPost ? '博客' : '项目'}</a>
     <header class="detail-head">
@@ -37,4 +38,50 @@ const sections = headings.filter(heading => heading.depth === 2);
     <div class="prose"><slot /></div>
     {!draft && entry.data.comments && <Comments term={entry.collection + '/' + (entry.data.commentId ?? entry.id)} />}
   </article>
+
+  <script>
+    for (const code of document.querySelectorAll('.prose pre > code')) {
+      const pre = code.parentElement!;
+      pre.dataset.language ||= code.className.match(/\blanguage-(\S+)/)?.[1] ?? 'plaintext';
+      const copy = document.createElement('button');
+      copy.type = 'button';
+      copy.className = 'copy-code';
+      copy.textContent = '复制代码';
+      copy.setAttribute('aria-live', 'polite');
+      code.before(copy);
+
+      let timer: number;
+      copy.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(code.textContent ?? '');
+          copy.textContent = '已复制';
+        } catch {
+          window.getSelection()?.selectAllChildren(code);
+          copy.textContent = '请手动复制';
+        }
+        window.clearTimeout(timer);
+        timer = window.setTimeout(() => { copy.textContent = '复制代码'; }, 2200);
+      });
+    }
+
+    const progress = document.querySelector<HTMLProgressElement>('.reading-progress');
+    if (progress) {
+      const prose = document.querySelector('.detail .prose')!;
+      const update = () => {
+        if (!progress.hidden) progress.value = Math.min(progress.max, Math.max(0, window.scrollY));
+      };
+      const measure = () => {
+        const { height, bottom } = prose.getBoundingClientRect();
+        const viewport = document.documentElement.clientHeight;
+        // 读到正文最后一行即读完，不计入评论区和页脚。
+        progress.hidden = height <= viewport;
+        progress.max = Math.max(1, window.scrollY + bottom - viewport);
+        update();
+      };
+      measure();
+      new ResizeObserver(measure).observe(prose.closest('.detail')!);
+      window.addEventListener('resize', measure);
+      window.addEventListener('scroll', update, { passive: true });
+    }
+  </script>
 </SiteLayout>
