@@ -46,7 +46,7 @@ main:focus { outline: none; }
 .main-nav { display: flex; align-items: center; gap: clamp(0px, 3.5vw - 16px, 10px); color: var(--muted); }
 .main-nav a { position: relative; min-width: 44px; justify-content: center; font-size: var(--nav-size); }
 .main-nav a[aria-current] { color: var(--accent); font-weight: 580; }
-.main-nav a[aria-current]::after {
+.main-nav a::after {
   content: '';
   position: absolute;
   bottom: 5px;
@@ -55,7 +55,9 @@ main:focus { outline: none; }
   border-radius: 70% 35% 80% 50%;
   background: currentColor;
   transform: rotate(-5deg);
+  clip-path: inset(0 100% 0 0);
 }
+.main-nav a:is([aria-current], :hover, :focus-visible)::after { clip-path: inset(0); }
 .main-nav a:hover, .brand-link:hover, .site-footer a:hover, .backlink:hover { color: var(--accent); }
 .site-footer { margin-top: 36px; min-height: 58px; border-top: 1px solid var(--line); gap: 20px; }
 .site-footer a { color: var(--muted); font-size: .75rem; gap: 4px; }
@@ -91,15 +93,33 @@ main:focus { outline: none; }
 }
 .entry-title { font-size: clamp(1.125rem, 2.8vw, 1.5rem); line-height: 1.42; font-weight: 625; letter-spacing: -.032em; }
 .entry-summary { margin-top: 5px; color: var(--muted); font-size: clamp(.875rem, 1.9vw, 1rem); line-height: 1.8; text-wrap: balance; }
-.entry-link:is(:hover, :focus-visible) .entry-title {
-  color: var(--accent);
-  text-decoration: underline 1px;
-  text-underline-offset: 5px;
+.entry-link:is(:hover, :focus-visible) .entry-title { color: var(--accent); }
+
+/* 正文里的链接始终有一条浅色底线，悬停或聚焦时再从左侧描深。 */
+:is(.prose, .entry-meta, .toc, .empty-state, .missing) a {
+  --guide: color-mix(in srgb, currentColor 42%, transparent);
+  text-decoration: none;
 }
+.entry-title, .backlink, .site-footer a, :is(.prose, .entry-meta, .toc, .empty-state, .missing) a {
+  background-image: linear-gradient(currentColor, currentColor), linear-gradient(var(--guide, transparent), var(--guide, transparent));
+  background-position: left bottom;
+  background-repeat: no-repeat;
+  background-size: var(--underline-width, 0%) 1px, 100% 1px;
+  @media (prefers-reduced-motion: no-preference) {
+    transition: background-size .2s ease-out, color .16s;
+  }
+}
+.backlink, .site-footer a, .missing a { background-position: left bottom .55em; }
+a:is(:hover, :focus-visible) { --underline-width: 100%; }
 
 @media (prefers-reduced-motion: no-preference) {
-  html { scroll-behavior: smooth; }
+  html { scroll-behavior: smooth; transition: background-color .2s, color .2s; }
+  main { animation: appear .18s ease-out; }
+  .main-nav a::after { transition: clip-path .18s ease-out; }
+  .main-nav a[aria-current]::after { animation: draw .28s ease-out; }
   .button { transition: background-color .16s, border-color .16s, color .16s; }
+  @keyframes draw { from { clip-path: inset(0 100% 0 0); } }
+  @keyframes appear { from { opacity: .55; } }
 }
 @media (min-width: 840px) {
   :root { --nav-size: .9375rem; }

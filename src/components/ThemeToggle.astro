@@ -43,6 +43,10 @@ import Icon from './Icon.astro';
     color: var(--ink);
   }
   button:hover { background: var(--soft); color: var(--accent); }
-  span { display: flex; }
-  [data-dark="true"] .moon, [data-dark="false"] .sun { display: none; }
+  span { grid-area: 1 / 1; display: flex; }
+  [data-dark="true"] .moon { opacity: 0; transform: rotate(70deg) scale(.5); }
+  [data-dark="false"] .sun { opacity: 0; transform: rotate(-70deg) scale(.5); }
+  @media (prefers-reduced-motion: no-preference) {
+    span { transition: transform .3s ease, opacity .2s ease; }
+  }
 </style>
