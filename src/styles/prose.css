@@ -88,6 +88,10 @@
   background: var(--accent);
   clip-path: path("M11 1C6 2 1 8 1 14c0 7 10 6 10 0q0-5-6-4 2-4 7-7ZM23 2C17 3 13 9 14 15c1 7 10 5 10-1q0-5-6-3 1-4 6-7Z");
 }
+@media (forced-colors: active) {
+  .prose blockquote { border-inline-start: 3px solid; padding-inline-start: 1em; }
+  .prose blockquote::before { display: none; }
+}
 .prose :is(ol,ul) { padding-left: 1.6em; }
 .prose table { display: block; max-width: 100%; overflow-x: auto; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 .prose :is(th,td) { padding: .4em .85em; border-bottom: 1px solid var(--line); }

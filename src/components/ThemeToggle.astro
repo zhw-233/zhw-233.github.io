@@ -27,6 +27,21 @@ import Icon from './Icon.astro';
     updateLabel();
   });
   system.addEventListener('change', updateLabel);
+
+  function restoreTheme() {
+    try {
+      const saved = localStorage.getItem('zhw-theme');
+      if (saved === 'light' || saved === 'dark') root.dataset.theme = saved;
+      else delete root.dataset.theme;
+    } catch { /* 保留当前页面的选择。 */ }
+    updateLabel();
+  }
+  window.addEventListener('storage', event => {
+    if (event.key === 'zhw-theme' || event.key === null) restoreTheme();
+  });
+  window.addEventListener('pageshow', event => {
+    if (event.persisted) restoreTheme();
+  });
 </script>
 <style>
   /* 脚本加载前先留出按钮的位置，避免导航文字横移。 */
