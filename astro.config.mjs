@@ -23,7 +23,8 @@ export default defineConfig({
   output: 'static',
   site: process.env.SITE_URL || undefined,
   base,
-  trailingSlash: 'always',
+  // Let both URL forms reach the page router, including the custom 404.
+  trailingSlash: 'ignore',
   security: {
     csp: {
       directives: [
