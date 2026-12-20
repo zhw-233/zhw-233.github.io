@@ -34,7 +34,10 @@ import Icon from './Icon.astro';
     dialog.addEventListener('click', event => {
       if (event.target !== caption) dialog.close();
     });
-    dialog.addEventListener('close', () => preview.removeAttribute('src'));
+    dialog.addEventListener('close', () => {
+      // A queued close event can arrive after the next picture has opened.
+      if (!dialog.open) preview.removeAttribute('src');
+    });
   }
 </script>
 
