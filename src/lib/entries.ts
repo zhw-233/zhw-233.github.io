@@ -1,5 +1,5 @@
-import { spawnSync } from 'node:child_process';
 import { getCollection, type CollectionEntry } from 'astro:content';
+import { lastEditDate } from './last-edit-date';
 
 export async function listProjects(includeDrafts = false) {
   const projects = await getCollection('projects', ({ data }) => includeDrafts || !data.draft);
@@ -13,11 +13,5 @@ export async function listPosts() {
 
 export function postUpdateDate({ data, filePath }: CollectionEntry<'blog'>) {
   if (data.updated) return data.updated;
-  if (!filePath || data.draft) return;
-
-  // Count edits, not the initial add or the checkout time on GitHub Pages.
-  const log = spawnSync('git', ['log', '--follow', '-1', '--format=%cs', '--diff-filter=M', '--', filePath], {
-    encoding: 'utf8',
-  });
-  if (log.status === 0) return log.stdout.trim() || undefined;
+  if (filePath && !data.draft) return lastEditDate(filePath);
 }
