@@ -2,9 +2,10 @@
 import type { CollectionEntry } from 'astro:content';
 import { sitePath } from '../lib/site';
 
-interface Props { post: CollectionEntry<'blog'>; heading?: 'h2' | 'h3' }
-const { post, heading: Heading = 'h2' } = Astro.props;
-const { title, summary, category, date, draft } = post.data;
+interface Props { post: CollectionEntry<'blog'>; home?: boolean }
+const { post, home = false } = Astro.props;
+const { title, summary, homeSummary, category, date, draft } = post.data;
+const Heading = home ? 'h3' : 'h2';
 ---
 <article data-category={category}>
   <a class="entry-link" href={sitePath('blog/' + post.id + '/')}>
@@ -16,7 +17,7 @@ const { title, summary, category, date, draft } = post.data;
         <time datetime={date}>{date}</time>
       </div>
     </div>
-    <p class="entry-summary">{summary}</p>
+    <p class="entry-summary">{home ? homeSummary ?? summary : summary}</p>
   </a>
 </article>
 

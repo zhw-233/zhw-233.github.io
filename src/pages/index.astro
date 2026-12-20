@@ -45,7 +45,7 @@ const { illustration } = site;
       <h2 id="recent">最近文章</h2>
       <a class="more" href={sitePath('blog/')}>全部文章 <Icon name="right" size={16} /></a>
     </header>
-    {recentPosts.map(post => <PostRow {post} heading="h3" />)}
+    {recentPosts.map(post => <PostRow {post} home />)}
   </section>}
 </SiteLayout>
 

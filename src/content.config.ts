@@ -5,6 +5,7 @@ import { z } from 'astro/zod';
 const entry = z.object({
   title: z.string().min(1),
   summary: z.string().min(1),
+  homeSummary: z.string().trim().min(1).optional(),
   category: z.string().min(1),
   // Only an explicit draft: false makes an entry public.
   draft: z.boolean().default(true),
@@ -15,7 +16,6 @@ const entry = z.object({
 const projects = defineCollection({
   loader: glob({ pattern: '**/*.md', base: './src/content/projects' }),
   schema: entry.extend({
-    homeSummary: z.string().trim().min(1).optional(),
     status: z.string().trim().min(1).optional(),
     cover: z.object({ path: z.string().min(1), alt: z.string().min(1) }).optional(),
     order: z.number().int().nonnegative().default(100),
