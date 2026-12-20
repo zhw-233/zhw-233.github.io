@@ -14,7 +14,7 @@ const today = new Date();
 const date = [today.getFullYear(), today.getMonth() + 1, today.getDate()]
   .map(part => String(part).padStart(2, '0')).join('-');
 const markdown = readFileSync('templates/' + kind + '.md', 'utf8')
-  .replace('{{date}}', date);
+  .replaceAll('{{date}}', date);
 mkdirSync(directory, { recursive: true });
 try {
   writeFileSync(path, markdown, { flag: 'wx' });

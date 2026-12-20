@@ -3,7 +3,7 @@ import type { GetStaticPaths, InferGetStaticPropsType } from 'astro';
 import { render } from 'astro:content';
 import EntryLayout from '../../layouts/EntryLayout.astro';
 import Icon from '../../components/Icon.astro';
-import { listPosts } from '../../lib/entries';
+import { listPosts, postUpdateDate } from '../../lib/entries';
 import { sitePath } from '../../lib/site';
 
 export const getStaticPaths = (async () => {
@@ -22,11 +22,13 @@ type Props = InferGetStaticPropsType<typeof getStaticPaths>;
 const { entry, adjacent } = Astro.props;
 const { previous, next } = adjacent ?? {};
 const { date, category, tags } = entry.data;
+const updated = postUpdateDate(entry);
 const { Content, headings } = await render(entry);
 ---
 <EntryLayout {entry} {headings}>
   <Fragment slot="meta">
     <time datetime={date}>{date}</time>
+    {updated && updated > date && <span>更新于 <time datetime={updated}>{updated}</time></span>}
     <span>{category}</span>
     {tags.map(tag => <span>#{tag}</span>)}
   </Fragment>

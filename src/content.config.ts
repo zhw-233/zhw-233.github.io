@@ -31,12 +31,17 @@ const projects = defineCollection({
   }),
 });
 
+// YAML reads unquoted dates as UTC Date objects and quoted dates as strings.
+const day = z.union([z.iso.date(), z.date().transform(date => date.toISOString().slice(0, 10))]);
+
 const blog = defineCollection({
   loader: glob({ pattern: '**/*.md', base: './src/content/blog' }),
   schema: entry.extend({
-    // YAML reads unquoted dates as UTC Date objects and quoted dates as strings.
-    date: z.union([z.iso.date(), z.date().transform(date => date.toISOString().slice(0, 10))]),
+    date: day,
+    updated: day.optional(),
     tags: z.array(z.string().min(1)).default([]),
+  }).refine(({ date, updated }) => !updated || updated >= date, {
+    path: ['updated'], message: '更新日期不能早于发布日期',
   }),
 });
 
