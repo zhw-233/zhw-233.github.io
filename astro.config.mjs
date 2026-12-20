@@ -1,5 +1,6 @@
 import { satteri } from '@astrojs/markdown-satteri';
 import { defineConfig } from 'astro/config';
+import { headingIds } from './scripts/heading-ids.mjs';
 
 const prefix = (process.env.BASE_PATH || '').split('/').filter(Boolean).join('/');
 const base = prefix ? '/' + prefix : '/';
@@ -42,7 +43,7 @@ export default defineConfig({
   markdown: {
     // Prism assigns CSS classes to tokens, keeping inline styles disabled.
     syntaxHighlight: 'prism',
-    processor: satteri({ hastPlugins: prefix ? [siteLinks] : [] }),
+    processor: satteri({ hastPlugins: prefix ? [siteLinks, ...headingIds] : headingIds }),
   },
   devToolbar: { enabled: false },
 });

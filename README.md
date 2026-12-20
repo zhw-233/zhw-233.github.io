@@ -67,6 +67,8 @@ status: 开发中
 
 把鼠标移到正文的二至六级标题上，点旁边的链接图标就能复制这一节的网址。手机上图标直接显示，也可以用 Tab 键选中。复制的链接不带查询参数。
 
+标题和页面导航的 ID 重名时会自动避开。比如 `main()` 通常会得到 `#section-main`。只含表情的标题也会分配锚点，写站内链接时可以直接复制标题旁的网址。
+
 [新建脚本](scripts/new-entry.mjs)只接受小写字母、数字和连字符，`index` 留给列表页，重名不会覆盖。具体写法可以翻[文章模板](templates/blog.md)、[项目模板](templates/project.md)和[字段定义](src/content.config.ts)。
 
 </details>
@@ -126,7 +128,7 @@ status: 开发中
 <details>
 <summary>构建没过，或者要重新部署</summary>
 
-先跑 `npm run build`。[检查脚本](scripts/check-site.mjs)会检查站内链接、锚点、分享图、下载文件和重复的评论 ID。构建目录里有隐藏文件、符号链接，或 `public/` 里有未被公开页面引用的文件时，检查会阻止部署。只由 CSS 引用的素材可以放在 `src/` 下让 Astro 打包。确认要单独公开的文件可以列在检查脚本的 `standaloneFiles` 里。
+先跑 `npm test` 检查标题锚点，再跑 `npm run build`。[检查脚本](scripts/check-site.mjs)会检查站内链接、锚点、分享图、下载文件、空白或重复的页面 ID 和重复的评论 ID。构建目录里有隐藏文件、符号链接，或 `public/` 里有未被公开页面引用的文件时，检查会阻止部署。只由 CSS 引用的素材可以放在 `src/` 下让 Astro 打包。确认要单独公开的文件可以列在检查脚本的 `standaloneFiles` 里。
 
 [发布流程](.github/workflows/pages.yml)从 GitHub Pages 读取 `SITE_URL` 和 `BASE_PATH`。仓库的 **Settings → Pages → Source** 选 **GitHub Actions**。推送到 `main` 后，检查通过就会发布 `dist/`。手动重跑可以去 **Actions → Portfolio Pages → Run workflow** 选 `main`。
 

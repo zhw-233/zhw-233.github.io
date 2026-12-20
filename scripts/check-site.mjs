@@ -31,7 +31,12 @@ for (const item of readdirSync(dist, { recursive: true, withFileTypes: true })) 
   walkSync(html, node => {
     if (node.type !== ELEMENT_NODE) return;
     const { id, href, src, property, content } = node.attributes;
-    if (id) ids.add(decodeHTMLAttribute(id));
+    if (id !== undefined) {
+      const value = decodeHTMLAttribute(id);
+      if (!value.trim()) errors.push(`${file} 存在空白 ID（<${node.name}>）。`);
+      else if (ids.has(value)) errors.push(`${file} 存在重复 ID「${value}」。`);
+      ids.add(value);
+    }
     if (href) links.add(decodeHTMLAttribute(href));
     if (src) links.add(decodeHTMLAttribute(src));
     const key = property || node.attributes.name;

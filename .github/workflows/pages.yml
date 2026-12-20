@@ -31,6 +31,7 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      - run: npm test
       - name: Read Pages address
         if: github.ref == 'refs/heads/main'
         id: pages

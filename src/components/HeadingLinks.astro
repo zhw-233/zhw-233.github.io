@@ -18,7 +18,7 @@ import Icon from './Icon.astro';
     page.search = '';
     let timer: number;
 
-    for (const heading of document.querySelectorAll('.prose :is(h2,h3,h4,h5,h6)[id]')) {
+    for (const heading of document.querySelectorAll('.prose :is(h2,h3,h4,h5,h6)[id]:not(.sr-only)')) {
       if (!heading.id) continue;
       const button = template.content.querySelector('button')!.cloneNode(true) as HTMLButtonElement;
       const title = heading.textContent?.trim();
