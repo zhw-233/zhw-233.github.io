@@ -16,7 +16,7 @@ export function postUpdateDate({ data, filePath }: CollectionEntry<'blog'>) {
   if (!filePath || data.draft) return;
 
   // Count edits, not the initial add or the checkout time on GitHub Pages.
-  const log = spawnSync('git', ['log', '-1', '--format=%cs', '--diff-filter=M', '--', filePath], {
+  const log = spawnSync('git', ['log', '--follow', '-1', '--format=%cs', '--diff-filter=M', '--', filePath], {
     encoding: 'utf8',
   });
   if (log.status === 0) return log.stdout.trim() || undefined;
