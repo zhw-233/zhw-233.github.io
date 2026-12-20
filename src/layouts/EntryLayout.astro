@@ -46,7 +46,7 @@ const sections = headings.filter(heading => heading.depth === 2);
     {!draft && entry.data.comments && <Comments term={entry.collection + '/' + (entry.data.commentId ?? entry.id)} />}
   </article>
   <ImagePreview />
-  {headings.length > 0 && <HeadingLinks />}
+  <HeadingLinks />
 
   <script>
     for (const code of document.querySelectorAll('.prose pre > code')) {
