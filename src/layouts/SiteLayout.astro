@@ -1,5 +1,6 @@
 ---
 import Icon from '../components/Icon.astro';
+import PaperBackground from '../components/PaperBackground.astro';
 import ThemeToggle from '../components/ThemeToggle.astro';
 import { site, sitePath } from '../lib/site';
 import '../styles/global.css';
@@ -61,6 +62,7 @@ const shareImage = image && (Astro.site ? new URL(sitePath(image.path), Astro.si
   </head>
   <body id="top">
     <a href="#main" class="skip-link">跳到正文</a>
+    <PaperBackground quiet={isDetail || notFound} />
     <header class="site-header shell">
       <a class="brand-link" href={sitePath()} aria-label={site.name + ' 首页'}>
         <img src={sitePath(site.avatar)} width="30" height="30" alt="" />

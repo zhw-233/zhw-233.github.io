@@ -1,0 +1,91 @@
+---
+interface Props { quiet?: boolean }
+const { quiet = false } = Astro.props;
+---
+<div class:list={['paper', { quiet }]} aria-hidden="true">
+  {!quiet && <>
+    <svg class="tracks" viewBox="0 0 242 248" fill="none">
+      <defs>
+        <g id="paper-paw" fill="currentColor">
+          <path d="M-12 8Q-11 5-8 3C-7 0-6-5 0-5Q5-5 8 2C17 10 12 16 5 14Q0 12-5 14C-12 16-15 12-12 8Z" />
+          <ellipse cx="-13.7" cy="-5.7" rx="3.6" ry="5.3" transform="rotate(-29 -14 -6)" />
+          <ellipse cx="-5.4" cy="-12.7" rx="4.2" ry="6.1" transform="rotate(-8 -5 -13)" />
+          <ellipse cx="5.4" cy="-12.7" rx="4.2" ry="6.1" transform="rotate(10 5 -13)" />
+          <ellipse cx="14.3" cy="-5" rx="3.8" ry="5.1" transform="rotate(29 14 -5)" />
+        </g>
+      </defs>
+      <use href="#paper-paw" transform="translate(32 219) rotate(52) scale(.72)" />
+      <use href="#paper-paw" transform="translate(83 202) rotate(37) scale(.84)" />
+      <use href="#paper-paw" transform="translate(97 152) rotate(53) scale(.79)" />
+      <use href="#paper-paw" transform="translate(151 131) rotate(37) scale(.89)" />
+      <use href="#paper-paw" transform="translate(161 82) rotate(24) scale(.72)" />
+      <use href="#paper-paw" transform="translate(205 51) rotate(8) scale(.79)" />
+      <path class="stars" stroke="currentColor" stroke-linejoin="round" stroke-width="1.7"
+        d="M55 119q1 9 9 10-7 2-9 11-2-9-9-11 8-1 9-10ZM176 164q1 6 6 7-4 2-6 8-1-6-6-7 5-1 6-7Z" />
+    </svg>
+    <svg class="plane" viewBox="0 0 90 226" fill="none" stroke="currentColor"
+      stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M-2 209q55-39 36-68c-19-29-39 30-4 15 17-8 19-37 11-60" stroke-dasharray="3 7" />
+      <g transform="rotate(-13 37 70)">
+        <path d="M31 84 12 67l53-24-16 54-13-12-9 13Z" fill="var(--tint)" />
+        <path d="M13 67 31 78l34-35m-34 35-4 20 12-14m9 13-17-19" />
+      </g>
+      <path d="m27 47-4-6m12 3-1-9m-14 14-7-2" />
+    </svg>
+  </>}
+</div>
+
+<style>
+  .paper {
+    --margin: calc((100% - var(--shell-width)) / 2);
+    --rule: light-dark(#7899dd32, #88acfb26);
+    --sides: linear-gradient(90deg, black, transparent var(--margin), transparent calc(100% - var(--margin)), black);
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    user-select: none;
+    overflow: hidden;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) var(--shell-width) minmax(0, 1fr);
+    place-items: center;
+    color: light-dark(#7194e3, #86a6ff);
+    background:
+      radial-gradient(ellipse 58% 32rem at 101% 0%, light-dark(#d9e7ff99, #21356499), transparent),
+      radial-gradient(ellipse 54% 30rem at 0% 100%, light-dark(#e5efffb3, #1d305f80), transparent);
+  }
+  .paper::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(90deg, var(--rule) 1px, transparent 1px),
+      linear-gradient(var(--rule) 1px, transparent 1px);
+    background-size: 26px 26px;
+    background-position: center 4px;
+    /* Fade to plain paper at the text column, regardless of article length. */
+    mask-image: var(--sides), linear-gradient(#0006, transparent 12rem),
+      linear-gradient(to top, #0006, transparent 12rem);
+  }
+  .quiet { opacity: .48; }
+  .quiet::before { mask-image: var(--sides); }
+  .tracks { grid-area: 1 / 3; width: min(100%, 16rem); opacity: .34; }
+  .stars { fill: light-dark(#ffe1a2, #ffdc88); }
+  .plane { grid-area: 1 / 1; align-self: end; width: min(70%, 5rem); margin-bottom: 6vh; opacity: .4; }
+
+  @media (max-width: 1160px) {
+    .tracks { width: min(15vw, 154px); transform: translateX(-6%) rotate(-45deg); }
+    .stars { display: none; }
+  }
+  @media (max-width: 680px) {
+    .tracks, .plane { display: none; }
+    .paper { opacity: .6; }
+    .quiet { opacity: .35; }
+  }
+  @supports not (mask-image: linear-gradient(black, transparent)) {
+    .paper::before { content: none; }
+  }
+  @media print, (forced-colors: active) {
+    .paper { display: none; }
+  }
+</style>

@@ -104,6 +104,8 @@ status: 开发中
 
 导航和页脚在 [SiteLayout](src/layouts/SiteLayout.astro)。改颜色和字体看 [tokens.css](src/styles/tokens.css)，改页面宽度看 [global.css](src/styles/global.css)，正文和代码高亮在 [prose.css](src/styles/prose.css)。
 
+[猫爪方格纸](src/components/PaperBackground.astro)和正文共用 `--shell-width`，猫爪和纸飞机只放在两侧留白里。屏幕宽度不超过 680px 时收起装饰。文章、项目详情和 404 页只留淡淡的边缘方格。
+
 [头像](public/favicon.png)和[首页插画](public/media/desk.webp)里是同一只猫娘，两张图都用图像生成工具做的。[项目小图](src/components/ProjectSketch.astro)和[界面图标](src/components/Icon.astro)用的是 SVG。西文字体 [Geist](public/licenses/Geist-OFL.txt) 随网站一起加载。
 
 </details>
