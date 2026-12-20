@@ -4,6 +4,7 @@ import type { CollectionEntry } from 'astro:content';
 import SiteLayout from './SiteLayout.astro';
 import Comments from '../components/Comments.astro';
 import Icon from '../components/Icon.astro';
+import ImagePreview from '../components/ImagePreview.astro';
 import { site, sitePath } from '../lib/site';
 import '../styles/prose.css';
 
@@ -43,6 +44,7 @@ const sections = headings.filter(heading => heading.depth === 2);
     <slot name="after-content" />
     {!draft && entry.data.comments && <Comments term={entry.collection + '/' + (entry.data.commentId ?? entry.id)} />}
   </article>
+  <ImagePreview />
 
   <script>
     for (const code of document.querySelectorAll('.prose pre > code')) {

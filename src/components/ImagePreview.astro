@@ -1,0 +1,81 @@
+---
+import Icon from './Icon.astro';
+---
+<dialog class="image-preview" aria-label="图片预览">
+  <button type="button" aria-label="关闭图片预览"><Icon name="close" size={24} /></button>
+  <img alt="" />
+  <p aria-hidden="true"></p>
+</dialog>
+
+<script>
+  const dialog = document.querySelector<HTMLDialogElement>('.image-preview');
+  if (dialog?.showModal) {
+    const preview = dialog.querySelector('img')!;
+    const caption = dialog.querySelector('p')!;
+
+    for (const image of document.querySelectorAll<HTMLImageElement>('.prose img')) {
+      // Keep linked illustrations and other controls working as authored.
+      if (image.closest('a, button') || image.hasAttribute('usemap')) continue;
+      const target = image.closest('picture') ?? image;
+      const trigger = document.createElement('button');
+      trigger.type = 'button';
+      trigger.className = 'zoom-image';
+      trigger.setAttribute('aria-haspopup', 'dialog');
+      trigger.setAttribute('aria-label', image.alt ? '放大图片 · ' + image.alt : '放大图片');
+      target.replaceWith(trigger);
+      trigger.append(target);
+      trigger.addEventListener('click', () => {
+        preview.alt = caption.textContent = image.alt;
+        preview.src = image.currentSrc || image.src;
+        dialog.showModal();
+      });
+    }
+
+    dialog.addEventListener('click', event => {
+      if (event.target !== caption) dialog.close();
+    });
+    dialog.addEventListener('close', () => preview.removeAttribute('src'));
+  }
+</script>
+
+<style>
+  :global(.prose .zoom-image) {
+    display: block;
+    max-width: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: zoom-in;
+  }
+  :global(html:has(.image-preview[open])) { overflow: hidden; scrollbar-gutter: auto; }
+  dialog {
+    position: fixed;
+    margin: auto;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    padding: 12px clamp(12px, 3vw, 40px) 20px;
+    border: 0;
+    background: transparent;
+    color: #fff;
+    cursor: zoom-out;
+  }
+  dialog::backdrop { background: rgb(9 13 26 / 92%); }
+  dialog[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 10px; }
+  button {
+    justify-self: end;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    color: inherit;
+    background: rgb(255 255 255 / 12%);
+  }
+  button:hover { background: rgb(255 255 255 / 22%); }
+  img { width: 100%; height: 100%; min-height: 0; object-fit: contain; }
+  p { max-height: 20vh; overflow: auto; overflow-wrap: anywhere; text-align: center; font-size: .9375rem; cursor: text; }
+</style>

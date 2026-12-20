@@ -72,7 +72,7 @@ status: 开发中
 <details>
 <summary>插图、附件和源码链接</summary>
 
-图片放在 `public/media/`，附件放在 `public/files/`。正文里的路径从 `/` 开始写，部署到子目录时 Astro 会补上前缀。
+图片放在 `public/media/`，附件放在 `public/files/`。正文里的路径从 `/` 开始写，部署到子目录时 Astro 会补上前缀。点击文章或项目正文里的图片可以放大，按 Esc、点图片或右上角的关闭按钮退出。带链接的图片仍按原链接跳转。
 
 ```md
 ![书桌上的小白猫](/media/desk.webp)
