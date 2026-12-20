@@ -2,14 +2,25 @@
 import type { GetStaticPaths, InferGetStaticPropsType } from 'astro';
 import { render } from 'astro:content';
 import EntryLayout from '../../layouts/EntryLayout.astro';
+import Icon from '../../components/Icon.astro';
 import { listPosts } from '../../lib/entries';
+import { sitePath } from '../../lib/site';
 
 export const getStaticPaths = (async () => {
   const posts = await listPosts();
-  return posts.map(entry => ({ params: { id: entry.id }, props: { entry } }));
+  // The list is newest first. Keep drafts out of the reading order even in dev.
+  const published = posts.filter(post => !post.data.draft).map(({ id, data }) => ({ id, title: data.title }));
+  const neighbors = new Map(published.map(({ id }, i) => [
+    id, { previous: published[i + 1], next: published[i - 1] },
+  ]));
+  return posts.map(entry => ({
+    params: { id: entry.id },
+    props: { entry, adjacent: neighbors.get(entry.id) },
+  }));
 }) satisfies GetStaticPaths;
 type Props = InferGetStaticPropsType<typeof getStaticPaths>;
-const { entry } = Astro.props;
+const { entry, adjacent } = Astro.props;
+const { previous, next } = adjacent ?? {};
 const { date, category, tags } = entry.data;
 const { Content, headings } = await render(entry);
 ---
@@ -20,4 +31,36 @@ const { Content, headings } = await render(entry);
     {tags.map(tag => <span>#{tag}</span>)}
   </Fragment>
   <Content />
+  <Fragment slot="after-content">
+    {(previous || next) && <nav class="post-nav" aria-label="相邻文章">
+      {previous && <a rel="prev" href={sitePath('blog/' + previous.id + '/')}>
+        <span><Icon name="left" size={16} /> 上一篇</span>
+        {previous.title}
+      </a>}
+      {next && <a rel="next" href={sitePath('blog/' + next.id + '/')}>
+        <span>下一篇 <Icon name="right" size={16} /></span>
+        {next.title}
+      </a>}
+    </nav>}
+  </Fragment>
 </EntryLayout>
+
+<style>
+  .post-nav {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px 32px;
+    margin-top: 40px;
+    padding-top: 20px;
+    border-top: 1px dashed var(--line);
+  }
+  a { color: var(--ink); font-weight: 580; overflow-wrap: anywhere; text-decoration: none; }
+  a:is(:hover, :focus-visible) { color: var(--accent); }
+  span { display: flex; align-items: center; gap: 4px; color: var(--muted); font-size: .875rem; font-weight: 400; }
+  [rel="next"] { grid-column: 2; text-align: right; }
+  [rel="next"] span { justify-content: flex-end; }
+  @media (max-width: 540px) {
+    .post-nav { grid-template-columns: minmax(0, 1fr); }
+    [rel="next"] { grid-column: 1; }
+  }
+</style>
