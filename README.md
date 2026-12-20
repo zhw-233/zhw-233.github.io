@@ -65,6 +65,8 @@ status: 开发中
 
 同一个列表里有两个不同的 `category` 就能按分类筛选。文章还可以加 `tags`。正文写到第二个 `##` 标题，详情页就有目录了。
 
+把鼠标移到正文的二至六级标题上，点旁边的链接图标就能复制这一节的网址。手机上图标直接显示，也可以用 Tab 键选中。复制的链接不带查询参数。
+
 [新建脚本](scripts/new-entry.mjs)只接受小写字母、数字和连字符，`index` 留给列表页，重名不会覆盖。具体写法可以翻[文章模板](templates/blog.md)、[项目模板](templates/project.md)和[字段定义](src/content.config.ts)。
 
 </details>

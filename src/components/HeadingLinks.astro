@@ -1,0 +1,92 @@
+---
+import Icon from './Icon.astro';
+---
+<template class="heading-link">
+  <button class="copy-heading" type="button" title="复制章节链接">
+    <Icon name="link" size={18} />
+  </button>
+</template>
+<p class="copy-feedback" role="status"></p>
+
+<script>
+  const template = document.querySelector<HTMLTemplateElement>('template.heading-link');
+  const feedback = document.querySelector<HTMLElement>('.copy-feedback');
+  if (template && feedback) {
+    // Never include the current query string (e.g. the Giscus sign-in callback).
+    const canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+    const page = new URL(canonical?.href ?? location.href);
+    page.search = '';
+    let timer: number;
+
+    for (const heading of document.querySelectorAll('.prose :is(h2,h3,h4,h5,h6)[id]')) {
+      if (!heading.id) continue;
+      const button = template.content.querySelector('button')!.cloneNode(true) as HTMLButtonElement;
+      const title = heading.textContent?.trim();
+      // Keep the heading's accessible name separate from the copy button.
+      if (title && !heading.hasAttribute('aria-label')) heading.setAttribute('aria-label', title);
+      button.setAttribute('aria-label', title ? '复制章节链接 · ' + title : '复制章节链接');
+      heading.classList.add('linked-heading');
+      heading.append(button);
+      button.addEventListener('click', async () => {
+        const link = new URL(page);
+        link.hash = encodeURIComponent(heading.id);
+        window.clearTimeout(timer);
+        feedback.textContent = '';
+        try {
+          await navigator.clipboard.writeText(link.href);
+          feedback.textContent = '章节链接已复制';
+          timer = window.setTimeout(() => { feedback.textContent = ''; }, 2000);
+        } catch {
+          window.prompt('请手动复制章节链接', link.href);
+        }
+      });
+    }
+  }
+</script>
+
+<style>
+  :global(.prose .linked-heading) {
+    position: relative;
+    width: fit-content;
+    max-width: 100%;
+    min-height: 36px;
+    align-content: center;
+    padding-inline-end: 46px;
+    scroll-margin-top: 1.25rem;
+    overflow-wrap: anywhere;
+  }
+  .copy-heading {
+    position: absolute;
+    top: 50%;
+    right: 0;
+    transform: translateY(-50%);
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: none;
+    outline-offset: -4px;
+    background: none;
+    color: var(--muted);
+  }
+  .copy-heading:is(:hover, :focus-visible) { color: var(--accent); }
+  @media (min-width: 641px) and (hover: hover) and (pointer: fine) {
+    :global(.linked-heading:not(:hover)) .copy-heading:not(:focus) { opacity: 0; }
+  }
+  .copy-feedback:not(:empty) {
+    position: fixed;
+    z-index: 2;
+    bottom: max(24px, env(safe-area-inset-bottom));
+    left: 50%;
+    transform: translateX(-50%);
+    width: max-content;
+    max-width: 90%;
+    padding: 8px 16px;
+    border-radius: 10px;
+    background: var(--ink);
+    color: var(--paper);
+    font-size: .875rem;
+    pointer-events: none;
+  }
+</style>
