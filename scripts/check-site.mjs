@@ -1,7 +1,6 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { join, relative, resolve, sep } from 'node:path';
-import { decodeHTMLAttribute } from 'entities';
-import { ELEMENT_NODE, parse, walkSync } from 'ultrahtml';
+import { htmlElements } from './html-elements.mjs';
 
 const dist = resolve('dist');
 const origin = new URL(process.env.SITE_URL || 'https://preview.invalid').origin;
@@ -27,31 +26,27 @@ for (const item of readdirSync(dist, { recursive: true, withFileTypes: true })) 
   const ids = new Set();
   const links = new Set();
   const images = new Map();
-  const html = parse(readFileSync(join(dist, file), 'utf8'));
-  walkSync(html, node => {
-    if (node.type !== ELEMENT_NODE) return;
-    const { id, href, src, property, content } = node.attributes;
+  const html = readFileSync(join(dist, file), 'utf8');
+  for (const { tagName, properties } of htmlElements(html)) {
+    const { id, href, src, property, content, dataCommentTerm: term } = properties;
     if (id !== undefined) {
-      const value = decodeHTMLAttribute(id);
-      if (!value.trim()) errors.push(`${file} 存在空白 ID（<${node.name}>）。`);
-      else if (ids.has(value)) errors.push(`${file} 存在重复 ID「${value}」。`);
-      ids.add(value);
+      if (!id.trim()) errors.push(`${file} 存在空白 ID（<${tagName}>）。`);
+      else if (ids.has(id)) errors.push(`${file} 存在重复 ID「${id}」。`);
+      ids.add(id);
     }
-    if (href) links.add(decodeHTMLAttribute(href));
-    if (src) links.add(decodeHTMLAttribute(src));
-    const key = property || node.attributes.name;
-    if (node.name === 'meta' && (key === 'og:image' || key === 'twitter:image') && content) {
-      const url = decodeHTMLAttribute(content);
-      images.set(key, url);
-      links.add(url);
+    if (href) links.add(href);
+    if (src) links.add(src);
+    const key = property || properties.name;
+    if (tagName === 'meta' && (key === 'og:image' || key === 'twitter:image') && content) {
+      images.set(key, content);
+      links.add(content);
     }
-    if (node.attributes['data-comment-term']) {
-      const term = decodeHTMLAttribute(node.attributes['data-comment-term']);
+    if (term) {
       const other = commentPages.get(term);
       if (other) errors.push(`${other} 和 ${file} 使用了相同的评论标识「${term}」，请检查 commentId。`);
       commentPages.set(term, file);
     }
-  });
+  }
   const entry = file.match(/^((?:blog|projects)\/.+)\/index\.html$/);
   if (entry) {
     const path = mount + 'share/' + entry[1] + '.png';
@@ -77,8 +72,10 @@ function checkLink(link, from) {
   const file = files.has(path) ? path : (path ? path.replace(/\/?$/, '/') : '') + 'index.html';
   if (!files.has(file)) throw new Error('找不到目标文件');
   linkedFiles.add(file);
-  const fragment = decodeURIComponent(url.hash.slice(1).split(':~:')[0]);
-  if (fragment && pages.has(file) && !pages.get(file).ids.has(fragment)) {
+  const fragment = url.hash.slice(1).split(':~:')[0];
+  const ids = pages.get(file)?.ids;
+  // Footnotes may use percent-encoded IDs; regular Chinese headings use plain text.
+  if (fragment && ids && !ids.has(fragment) && !ids.has(decodeURIComponent(fragment))) {
     throw new Error('找不到目标标题或锚点');
   }
 }

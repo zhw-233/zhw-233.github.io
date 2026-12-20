@@ -1,6 +1,5 @@
 import { satteriHeadingIdsPlugin } from '@astrojs/markdown-satteri';
-import { decodeHTMLAttribute } from 'entities';
-import { ELEMENT_NODE, parse, walkSync } from 'ultrahtml';
+import { htmlElements } from './html-elements.mjs';
 
 // Start with Astro's usual slugs. Its final heading pass reads our adjusted
 // IDs back into the metadata used by the table of contents.
@@ -12,12 +11,10 @@ export const headingIds = [satteriHeadingIdsPlugin(), {
 
     function collect(node) {
       if (node.type === 'raw') {
-        // Inline HTML in Markdown can reserve an ID even after a heading.
-        walkSync(parse(node.value), element => {
-          if (element.type === ELEMENT_NODE && element.attributes.id) {
-            used.add(decodeHTMLAttribute(element.attributes.id));
-          }
-        });
+        // Inline opening and closing tags can arrive in separate raw nodes.
+        for (const { properties } of htmlElements(node.value, { fragment: true })) {
+          if (properties.id) used.add(properties.id);
+        }
       } else if (/^h[1-6]$/.test(node.tagName) && !node.properties.className?.includes('sr-only')) {
         headings.push(node);
       } else if (node.properties?.id) {
