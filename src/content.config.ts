@@ -1,6 +1,7 @@
 import { defineCollection } from 'astro:content';
 import { glob } from 'astro/loaders';
 import { z } from 'astro/zod';
+import { blogLoader } from './lib/blog-loader';
 
 const entry = z.object({
   title: z.string().min(1),
@@ -31,14 +32,11 @@ const projects = defineCollection({
   }),
 });
 
-// YAML reads unquoted dates as UTC Date objects and quoted dates as strings.
-const day = z.union([z.iso.date(), z.date().transform(date => date.toISOString().slice(0, 10))]);
-
 const blog = defineCollection({
-  loader: glob({ pattern: '**/*.md', base: './src/content/blog' }),
+  loader: blogLoader,
   schema: entry.extend({
-    date: day,
-    updated: day.optional(),
+    date: z.iso.date(),
+    updated: z.iso.date().optional(),
     tags: z.array(z.string().min(1)).default([]),
   }).refine(({ date, updated }) => !updated || updated >= date, {
     path: ['updated'], message: '更新日期不能早于发布日期',

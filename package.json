@@ -21,7 +21,8 @@
     "entities": "4.5.0",
     "jiki-fonts": "1.0.1",
     "satteri": "0.11.7",
-    "sharp": "0.35.5"
+    "sharp": "0.35.5",
+    "yaml": "2.9.1"
   },
   "devDependencies": {
     "@types/node": "24.19.2"
