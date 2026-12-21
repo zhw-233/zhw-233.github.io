@@ -5,6 +5,7 @@ export interface Visit {
   previous?: number;
   seen: Record<string, string>;
   bookmark?: Bookmark;
+  bookmarkRevision: number;
 }
 
 export function readVisit(raw: string | null): Visit | undefined {
@@ -13,6 +14,8 @@ export function readVisit(raw: string | null): Visit | undefined {
     const visit = JSON.parse(raw);
     if (Number.isFinite(visit?.last) && visit.seen && typeof visit.seen === 'object' &&
         !Array.isArray(visit.seen) && Object.values(visit.seen).every(value => typeof value === 'string')) {
+      // Records saved before cross-tab synchronization have no revision.
+      if (!Number.isSafeInteger(visit.bookmarkRevision)) visit.bookmarkRevision = 0;
       return visit;
     }
   } catch { /* 损坏的记录按初访处理。 */ }
@@ -31,5 +34,19 @@ export function visitPage(catalog: Catalog, path: string, now: number, saved?: V
   const bookmark = mark && typeof mark.path === 'string' && Object.hasOwn(catalog, mark.path)
     && saved.seen[mark.path] === catalog[mark.path].version
     && Number.isFinite(mark.progress) && mark.progress > 0 && mark.progress < 1 ? mark : undefined;
-  return { last: now, previous: Number.isFinite(previous) ? previous : undefined, seen, bookmark };
+  return {
+    last: now, previous: Number.isFinite(previous) ? previous : undefined,
+    seen, bookmark, bookmarkRevision: saved?.bookmarkRevision ?? 0,
+  };
+}
+
+export function recordProgress(visit: Visit, path: string, version: string, progress: number, revision: number) {
+  // A clear also advances the revision, so a delayed save cannot resurrect a finished article.
+  if (visit.bookmarkRevision !== revision || visit.seen[path] !== version) return;
+  if (!Number.isFinite(progress) || progress < .01) return;
+  const finished = progress >= .99;
+  if (finished && visit.bookmark?.path !== path) return;
+  if (!finished && visit.bookmark?.path === path && visit.bookmark.progress === progress) return;
+  const bookmark = finished ? undefined : { path, progress };
+  return { ...visit, bookmark, bookmarkRevision: revision + 1 };
 }

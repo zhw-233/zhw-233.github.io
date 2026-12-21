@@ -15,7 +15,7 @@ for (const { collection, id, data, body } of groups.flat()) {
 <span hidden data-catalog={JSON.stringify(catalog)} data-base={sitePath()}></span>
 
 <script>
-  import { readVisit, visitPage, type Catalog, type Visit } from '../lib/visits';
+  import { readVisit, recordProgress, visitPage, type Catalog, type Visit } from '../lib/visits';
 
   const source = document.querySelector<HTMLElement>('[data-catalog]');
   if (source) start(source);
@@ -29,8 +29,13 @@ for (const { collection, id, data, body } of groups.flat()) {
     const prose = document.querySelector<HTMLElement>('.detail .prose');
     const resume = document.querySelector<HTMLButtonElement>('[data-resume]');
     const entry = catalog[path];
+    let revision = 0;
+    // Capture the revision at scroll time. A clean page has nothing to flush on pagehide.
+    let pendingRevision: number | undefined;
+    let timer: number;
 
     function paint(visit: Visit) {
+      revision = visit.bookmarkRevision;
       for (const flag of document.querySelectorAll<HTMLElement>('[data-stamp]')) {
         const url = flag.closest('a')!.getAttribute('href')!;
         if (!catalog[url]) continue;
@@ -74,15 +79,22 @@ for (const { collection, id, data, body } of groups.flat()) {
     window.addEventListener('pageshow', event => { if (event.persisted) refresh(); });
     window.addEventListener('storage', event => {
       if (event.key === key || event.key === null) {
-        paint(visitPage(catalog, '', Date.now(), readVisit(event.newValue)));
+        try {
+          const latest = read();
+          if (!latest || latest.bookmarkRevision !== revision) {
+            window.clearTimeout(timer);
+            pendingRevision = undefined;
+          }
+          paint(visitPage(catalog, '', Date.now(), latest));
+        } catch { /* 本地存储可能已被禁用。 */ }
       }
     });
 
     if (!prose || !entry || !resume) return;
     function continueReading() {
       let mark;
-      try { mark = read()?.bookmark; } catch { return; }
-      if (mark?.path !== path || !Number.isFinite(mark.progress)) return;
+      try { mark = visitPage(catalog, '', Date.now(), read()).bookmark; } catch { return; }
+      if (mark?.path !== path) return;
       resume!.hidden = true;
       const { top, height } = prose!.getBoundingClientRect();
       const distance = height - document.documentElement.clientHeight;
@@ -97,29 +109,32 @@ for (const { collection, id, data, body } of groups.flat()) {
       else window.addEventListener('load', continueReading, { once: true });
     }
 
-    let timer: number;
     function savePosition() {
       window.clearTimeout(timer);
+      if (pendingRevision === undefined) return;
+      const base = pendingRevision;
+      pendingRevision = undefined;
+      if (prose!.closest('[inert]')) return;
       const { top, height } = prose!.getBoundingClientRect();
       const distance = height - document.documentElement.clientHeight;
       if (distance <= 0 || top >= 0) return;
       const progress = -top / distance;
       try {
         const visit = read();
-        if (!visit || visit.seen[path] !== entry.version) return;
-        if (progress >= .99) {
-          if (visit.bookmark?.path !== path) return;
-          delete visit.bookmark;
-          resume!.hidden = true;
-        } else if (progress >= .01) visit.bookmark = { path, progress };
-        else return;
-        write(visit);
+        if (!visit) return;
+        const next = recordProgress(visit, path, entry.version, progress, base);
+        if (!next) return;
+        write(next);
+        paint(next);
       } catch { /* 无法保存时仍然可以正常阅读。 */ }
     }
     window.addEventListener('scroll', () => {
+      if (document.hidden || prose.closest('[inert]')) return;
+      pendingRevision = revision;
       window.clearTimeout(timer);
       timer = window.setTimeout(savePosition, 250);
     }, { passive: true });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) savePosition(); });
     window.addEventListener('pagehide', savePosition);
   }
 </script>
