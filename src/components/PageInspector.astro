@@ -156,6 +156,8 @@ import Icon from './Icon.astro';
 
   function openInspector() {
     if (!inspector.hidden || document.querySelector('dialog[open]')) return;
+    // Let the reader save its position before focus and layout change.
+    inspector.dispatchEvent(new Event('beforeinspect'));
     previous = document.activeElement as HTMLElement;
     for (const element of page) element.inert = true;
     inspector.hidden = false;
@@ -209,6 +211,7 @@ import Icon from './Icon.astro';
       url.searchParams.delete('inspect');
       history.replaceState(history.state, '', url);
     }
+    inspector.dispatchEvent(new Event('afterinspect'));
   }
 
   toggle.hidden = false;

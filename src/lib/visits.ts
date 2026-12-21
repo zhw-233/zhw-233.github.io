@@ -50,3 +50,33 @@ export function recordProgress(visit: Visit, path: string, version: string, prog
   const bookmark = finished ? undefined : { path, progress };
   return { ...visit, bookmark, bookmarkRevision: revision + 1 };
 }
+
+export function observeReadingScroll(view: Window, onScroll: () => void, flush: () => void) {
+  const inspector = view.document.querySelector<HTMLElement>('.inspector');
+  const listen = () => view.addEventListener('scroll', onScroll, { passive: true });
+  // The inspector may already be open on a direct ?inspect=1 visit.
+  if (!inspector || inspector.hidden) listen();
+  if (!inspector) return;
+
+  let frame: number | undefined;
+  inspector.addEventListener('beforeinspect', () => {
+    if (frame !== undefined) view.cancelAnimationFrame(frame);
+    view.removeEventListener('scroll', onScroll);
+    flush();
+  });
+  inspector.addEventListener('afterinspect', () => {
+    // The toolbar's extra scroll space disappears on close. Ignore the
+    // browser's adjustments until two consecutive frames agree.
+    let lastY: number | undefined;
+    function settle() {
+      const y = view.scrollY;
+      if (lastY === y) {
+        frame = undefined;
+        return listen();
+      }
+      lastY = y;
+      frame = view.requestAnimationFrame(settle);
+    }
+    frame = view.requestAnimationFrame(settle);
+  });
+}

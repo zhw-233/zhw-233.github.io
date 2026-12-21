@@ -15,7 +15,7 @@ for (const { collection, id, data, body } of groups.flat()) {
 <span hidden data-catalog={JSON.stringify(catalog)} data-base={sitePath()}></span>
 
 <script>
-  import { readVisit, recordProgress, visitPage, type Catalog, type Visit } from '../lib/visits';
+  import { observeReadingScroll, readVisit, recordProgress, visitPage, type Catalog, type Visit } from '../lib/visits';
 
   const source = document.querySelector<HTMLElement>('[data-catalog]');
   if (source) start(source);
@@ -114,7 +114,6 @@ for (const { collection, id, data, body } of groups.flat()) {
       if (pendingRevision === undefined) return;
       const base = pendingRevision;
       pendingRevision = undefined;
-      if (prose!.closest('[inert]')) return;
       const { top, height } = prose!.getBoundingClientRect();
       const distance = height - document.documentElement.clientHeight;
       if (distance <= 0 || top >= 0) return;
@@ -128,12 +127,12 @@ for (const { collection, id, data, body } of groups.flat()) {
         paint(next);
       } catch { /* 无法保存时仍然可以正常阅读。 */ }
     }
-    window.addEventListener('scroll', () => {
-      if (document.hidden || prose.closest('[inert]')) return;
+    observeReadingScroll(window, () => {
+      if (document.hidden) return;
       pendingRevision = revision;
       window.clearTimeout(timer);
       timer = window.setTimeout(savePosition, 250);
-    }, { passive: true });
+    }, savePosition);
     document.addEventListener('visibilitychange', () => { if (document.hidden) savePosition(); });
     window.addEventListener('pagehide', savePosition);
   }

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readVisit, recordProgress, visitPage } from '../src/lib/visits.ts';
+import { observeReadingScroll, readVisit, recordProgress, visitPage } from '../src/lib/visits.ts';
 
 const catalog = {
   '/blog/a/': { version: 'a1', title: '文章' },
@@ -78,4 +78,73 @@ test('legacy records are readable and unchanged or obsolete positions do not wri
   assert.equal(saved.bookmarkRevision, 0);
   for (const progress of [0, .37, NaN]) assert.equal(recordProgress(saved, '/blog/a/', 'a1', progress, 0), undefined);
   assert.equal(recordProgress(saved, '/blog/a/', 'a2', .71, 0), undefined);
+});
+
+function reader(inspecting = false) {
+  const inspector = Object.assign(new EventTarget(), { hidden: !inspecting });
+  const frames = new Map();
+  let id = 0;
+  const view = Object.assign(new EventTarget(), {
+    document: { querySelector: () => inspector },
+    requestAnimationFrame(callback) { frames.set(++id, callback); return id; },
+    cancelAnimationFrame(handle) { frames.delete(handle); },
+    scrollY: 0,
+  });
+  let pending;
+  const saves = [];
+  function flush() {
+    if (pending !== undefined) saves.push(pending);
+    pending = undefined;
+  }
+  observeReadingScroll(view, () => { pending = view.scrollY; }, flush);
+  return {
+    saves, flush,
+    scroll(y) { view.scrollY = y; view.dispatchEvent(new Event('scroll')); },
+    open() { inspector.dispatchEvent(new Event('beforeinspect')); inspector.hidden = false; },
+    close() { inspector.hidden = true; inspector.dispatchEvent(new Event('afterinspect')); },
+    tick() {
+      const callbacks = [...frames.values()];
+      frames.clear();
+      for (const callback of callbacks) callback();
+    },
+  };
+}
+
+test('inspection flushes pending reading and ignores scrolling through toolbar removal', () => {
+  const page = reader();
+  page.scroll(430);
+  page.open();
+  assert.deepEqual(page.saves, [430]);
+  page.scroll(1098);
+  page.close();
+  page.tick();
+  page.scroll(1000);
+  page.tick();
+  page.scroll(999);
+  page.tick();
+  page.tick();
+  page.flush();
+  assert.deepEqual(page.saves, [430]);
+  page.scroll(1000);
+  page.flush();
+  assert.deepEqual(page.saves, [430, 1000]);
+});
+
+test('direct inspection and fast reopening stay paused until the final close settles', () => {
+  const page = reader(true);
+  page.scroll(1140);
+  page.close();
+  page.tick();
+  page.open();
+  page.tick();
+  page.tick();
+  page.scroll(1000);
+  page.close();
+  page.tick();
+  page.tick();
+  page.flush();
+  assert.deepEqual(page.saves, []);
+  page.scroll(650);
+  page.flush();
+  assert.deepEqual(page.saves, [650]);
 });
