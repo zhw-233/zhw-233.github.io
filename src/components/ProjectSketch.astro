@@ -4,7 +4,7 @@ import type { CollectionEntry } from 'astro:content';
 interface Props { icon: CollectionEntry<'projects'>['data']['icon'] }
 const { icon } = Astro.props;
 ---
-<svg viewBox="0 0 94 75" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<svg data-source="components/ProjectSketch.astro" viewBox="0 0 94 75" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
   {icon === 'chart' && <>
     <g transform="rotate(-7 45 39)">
       <path d="m9 11 54 1.4 1.6 48-57-1Z" fill="var(--tint)" stroke="none" />

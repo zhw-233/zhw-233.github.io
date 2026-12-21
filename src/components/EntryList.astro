@@ -9,7 +9,7 @@ const { title, entries } = Astro.props;
 const categories = [...new Set(entries.map(entry => entry.data.category))];
 ---
 <div data-entry-list>
-  <header class="list-heading">
+  <header class="list-heading" data-source="components/EntryList.astro">
     <h1>{title}</h1>
     {categories.length > 1 && <div class="categories" role="group" aria-label="按分类筛选" hidden>
       <button type="button" value="" aria-pressed="true">全部</button>

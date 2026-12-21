@@ -7,7 +7,7 @@ interface Props { comparison: NonNullable<CollectionEntry<'projects'>['data']['c
 const { comparison } = Astro.props;
 const sizes = comparisonSizes(comparison);
 ---
-<figure class="comparison">
+<figure class="comparison" data-source="components/CompressionDemo.astro">
   <div class="crop">
     <img class="original" src={sitePath(comparison.original)} alt={'原图局部：' + comparison.alt} />
     <img class="compressed" src={sitePath(comparison.compressed)} alt={'压缩后同一处：' + comparison.alt} />

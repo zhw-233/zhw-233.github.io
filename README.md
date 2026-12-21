@@ -108,6 +108,10 @@ status: 开发中
 
 [头像](public/favicon.png)和[首页插画](public/media/desk.webp)里是同一只猫娘，两张图都用图像生成工具做的。[项目小图](src/components/ProjectSketch.astro)和[界面图标](src/components/Icon.astro)用的是 SVG。西文字体 [Geist](public/licenses/Geist-OFL.txt) 随网站一起加载。
 
+单按 Alt（Mac 上的 Option）或点页脚「透视」，可以查看标出的组件尺寸、内边距、间距和当前配色。鼠标移到组件上或按 Tab 切换，点击会打开 GitHub 上的源码。手机上先点组件，再点面板里的文件名。按 Esc、再按一次 Alt 或点关闭按钮退出。网址后加 `?inspect=1` 可以直接进入透视模式。
+
+[透视组件](src/components/PageInspector.astro)读取元素上的 `data-source`。新组件写成 `data-source="components/ProjectRow.astro"` 这样的相对路径，省略 `src/`。源码链接指向 [site.ts](src/lib/site.ts) 里 `repository` 对应的 `main` 分支，本地新增的文件要等发布后才能在 GitHub 上看到。
+
 </details>
 
 <details>

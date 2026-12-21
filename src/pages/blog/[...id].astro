@@ -34,7 +34,7 @@ const { Content, headings } = await render(entry);
   </Fragment>
   <Content />
   <Fragment slot="after-content">
-    {(previous || next) && <nav class="post-nav" aria-label="相邻文章">
+    {(previous || next) && <nav class="post-nav" data-source="pages/blog/[...id].astro" aria-label="相邻文章">
       {previous && <a rel="prev" href={sitePath('blog/' + previous.id + '/')}>
         <span><Icon name="left" size={16} /> 上一篇</span>
         {previous.title}

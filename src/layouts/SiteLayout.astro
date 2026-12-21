@@ -2,6 +2,7 @@
 import Icon from '../components/Icon.astro';
 import PaperBackground from '../components/PaperBackground.astro';
 import ThemeToggle from '../components/ThemeToggle.astro';
+import PageInspector from '../components/PageInspector.astro';
 import { site, sitePath } from '../lib/site';
 import '../styles/global.css';
 
@@ -63,7 +64,7 @@ const shareImage = image && (Astro.site ? new URL(sitePath(image.path), Astro.si
   <body id="top">
     <a href="#main" class="skip-link">跳到正文</a>
     <PaperBackground quiet={isDetail || notFound} />
-    <header class="site-header shell">
+    <header class="site-header shell" data-source="layouts/SiteLayout.astro">
       <a class="brand-link" href={sitePath()} aria-label={site.name + ' 首页'}>
         <img src={sitePath(site.avatar)} width="30" height="30" alt="" />
         {site.name}
@@ -76,10 +77,14 @@ const shareImage = image && (Astro.site ? new URL(sitePath(image.path), Astro.si
       </nav>
     </header>
     <main id="main" class="shell" tabindex="-1"><slot /></main>
-    <footer class="site-footer shell">
+    <footer class="site-footer shell" data-source="layouts/SiteLayout.astro">
       <a href={sitePath()}>© {new Date().getFullYear()} {site.name}</a>
       {isDetail && <a href="#top">回到顶部 <Icon name="up" size={14} /></a>}
+      <button type="button" class="inspect-toggle" title="透视页面（Alt / Option）" hidden>
+        <Icon name="inspect" size={15} />透视
+      </button>
       <a href={site.github}>GitHub <Icon name="external" size={13} /></a>
     </footer>
+    <PageInspector />
   </body>
 </html>

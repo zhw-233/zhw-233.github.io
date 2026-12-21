@@ -6,7 +6,7 @@ import { site, sitePath } from '../lib/site';
 <SiteLayout title={'找不到这一页 · ' + site.name} notFound>
   <section class="missing">
     <LostCat />
-    <nav aria-label="继续浏览">
+    <nav aria-label="继续浏览" data-source="pages/404.astro">
       <a href={sitePath()}>回到首页</a>
       <a href={sitePath('projects/')}>项目列表</a>
     </nav>

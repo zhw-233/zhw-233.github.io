@@ -1,5 +1,8 @@
+const repository = 'zhw-233/zhw-233.github.io';
+
 export const site = {
   name: 'zhw233',
+  repository,
   github: 'https://github.com/zhw-233',
   avatar: 'favicon.png',
   illustration: {
@@ -9,7 +12,7 @@ export const site = {
   intro: ['随便写点小东西。', '最近在跟纳斯达克的订单簿较劲。'],
   home: { projects: 2, posts: 3 },
   comments: {
-    repo: 'zhw-233/zhw-233.github.io',
+    repo: repository,
     category: 'Comments',
     repoId: import.meta.env.PUBLIC_GISCUS_REPO_ID?.trim(),
     categoryId: import.meta.env.PUBLIC_GISCUS_CATEGORY_ID?.trim(),

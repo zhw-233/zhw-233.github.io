@@ -12,7 +12,7 @@ const recentPosts = posts.slice(0, site.home.posts);
 const { illustration } = site;
 ---
 <SiteLayout title={site.name + ' · 项目与博客'} section="home" image={illustration}>
-  <header class="greeting">
+  <header class="greeting" data-source="pages/index.astro">
     <div>
       <h1>
         你好呀，我是 <span class="name">
@@ -41,7 +41,7 @@ const { illustration } = site;
     {projects.length > homeProjects.length && <a class="more" href={sitePath('projects/')}>全部项目 <Icon name="right" size={16} /></a>}
   </section>
   {recentPosts.length > 0 && <section class="posts" aria-labelledby="recent">
-    <header class="section-head">
+    <header class="section-head" data-source="pages/index.astro">
       <h2 id="recent">最近文章</h2>
       <a class="more" href={sitePath('blog/')}>全部文章 <Icon name="right" size={16} /></a>
     </header>

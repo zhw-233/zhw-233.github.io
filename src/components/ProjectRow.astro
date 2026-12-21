@@ -12,7 +12,7 @@ const cover = projectCover(data);
 const sizes = data.comparison && comparisonSizes(data.comparison);
 ---
 <article data-category={data.category}>
-  <a class="entry-link" href={sitePath('projects/' + project.id + '/')}>
+  <a class="entry-link" data-source="components/ProjectRow.astro" href={sitePath('projects/' + project.id + '/')}>
     <div class="visual">
       {cover
         ? <img src={sitePath(cover.path)} alt={cover.alt} loading="lazy" decoding="async" />

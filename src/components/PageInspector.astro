@@ -1,0 +1,464 @@
+---
+import { site } from '../lib/site';
+import Icon from './Icon.astro';
+---
+<div class="inspector" hidden tabindex="-1" role="dialog" aria-label="页面透视" aria-modal="true"
+  data-repository={`https://github.com/${site.repository}/blob/main/src/`}>
+  <div class="drawing"></div>
+  <template>
+    <a class="box" target="_blank" rel="noopener noreferrer">
+      <span class="tag"><b></b><small></small></span>
+      <span class="ruler width"></span>
+      <span class="ruler height"></span>
+      <span class="pad top"></span>
+      <span class="pad bottom"></span>
+      <span class="gap"></span>
+    </a>
+  </template>
+  <aside>
+    <div class="mode">
+      <Icon name="inspect" size={22} />
+      <strong>页面透视</strong>
+      <kbd>Alt</kbd>
+    </div>
+    <div class="selection">
+      <a target="_blank" rel="noopener noreferrer" title="在 GitHub 查看源码">
+        <b></b><Icon name="external" size={15} />
+      </a>
+      <div class="metrics">
+        <span><em>尺寸</em><code></code></span>
+        <span><em>内边距</em><code></code></span>
+        <span><em>列间距</em><code></code></span>
+        <span><em>行间距</em><code></code></span>
+      </div>
+    </div>
+    <div class="palette">
+      <span title="正文 · --ink"><i class="ink"></i><em>正文</em><code></code></span>
+      <span title="强调色 · --accent"><i class="accent"></i><em>强调色</em><code></code></span>
+      <span title="纸张 · --paper"><i class="paper-color"></i><em>纸张</em><code></code></span>
+      <span title="次要文字 · --muted"><i class="muted"></i><em>次要文字</em><code></code></span>
+    </div>
+    <button type="button" title="退出透视（Esc）" aria-label="退出透视"><Icon name="close" size={20} /></button>
+  </aside>
+</div>
+
+<script>
+  import { sourcePath, hexColor, spacing } from '../lib/inspection';
+
+  const toggle = document.querySelector<HTMLButtonElement>('.inspect-toggle')!;
+  const inspector = document.querySelector<HTMLElement>('.inspector')!;
+  const drawing = inspector.querySelector<HTMLElement>('.drawing')!;
+  const template = inspector.querySelector('template')!;
+  const panel = inspector.querySelector('aside')!;
+  const link = panel.querySelector('a')!;
+  const close = panel.querySelector('button')!;
+  const page = document.querySelectorAll<HTMLElement>('body > :is(.skip-link, .site-header, main, .site-footer)');
+  let previous: HTMLElement | null;
+  let selected: HTMLAnchorElement | undefined;
+
+  function select(box: HTMLAnchorElement) {
+    if (box.hidden) return;
+    selected?.classList.remove('selected');
+    selected = box;
+    box.classList.add('selected');
+    link.href = box.href;
+    link.querySelector('b')!.textContent = box.querySelector('b')!.textContent;
+    const metrics = [box.dataset.size, box.dataset.pad, box.dataset.columnGap, box.dataset.rowGap];
+    panel.querySelectorAll<HTMLElement>('.metrics span').forEach((line, i) => {
+      line.hidden = !metrics[i] || metrics[i] === '0';
+      line.querySelector('code')!.textContent = metrics[i] ?? '';
+    });
+  }
+
+  function measure(target: Element, box: HTMLAnchorElement, origin: DOMRect) {
+    const rect = target.getBoundingClientRect();
+    box.hidden = !rect.width || !rect.height;
+    if (box.hidden) return;
+    const css = getComputedStyle(target);
+    const [top, right, bottom, left] = [css.paddingTop, css.paddingRight, css.paddingBottom, css.paddingLeft].map(parseFloat);
+    const width = Math.round(rect.width);
+    const height = Math.round(rect.height);
+    const pad = spacing(top, right, bottom, left);
+    const size = width + ' × ' + height;
+    const columns = css.gridTemplateColumns.split(' ').map(parseFloat);
+    // On narrow screens the second column and gap are both percentages.
+    const gap = columns.length === 2
+      ? Math.round(rect.width - left - right - columns[0] - columns[1])
+      : Math.round(parseFloat(css.columnGap)) || 0;
+    const rowGap = css.gridTemplateRows.includes(' ') ? Math.round(parseFloat(css.rowGap)) : 0;
+    box.style.left = rect.left - origin.left + 'px';
+    box.style.top = rect.top - origin.top + 'px';
+    box.style.width = rect.width + 'px';
+    box.style.height = rect.height + 'px';
+    box.querySelector('small')!.textContent = size;
+    box.querySelector('.width')!.textContent = width + ' px';
+    box.querySelector('.height')!.textContent = height + ' px';
+    box.classList.toggle('compact', height < 65 || width < 130);
+    box.dataset.size = size + ' px';
+    box.dataset.pad = pad;
+    box.dataset.columnGap = String(gap);
+    box.dataset.rowGap = String(rowGap || 0);
+    for (const [side, value] of [['top', top], ['bottom', bottom]] as const) {
+      const stripe = box.querySelector<HTMLElement>('.' + side)!;
+      stripe.style.height = value + 'px';
+      stripe.textContent = value >= 16 ? String(Math.round(value)) : '';
+    }
+    const stripe = box.querySelector<HTMLElement>('.gap')!;
+    stripe.hidden = true;
+    // Only mark a physical gap between two side-by-side children.
+    if (gap && target.children.length === 2) {
+      const [a, b] = Array.from(target.children, child => child.getBoundingClientRect());
+      if (a.width && b.width && Math.abs(b.left - a.right - gap) < 1) {
+        stripe.hidden = false;
+        stripe.style.left = a.right - rect.left + 'px';
+        stripe.style.width = b.left - a.right + 'px';
+        stripe.style.top = top + 'px';
+        stripe.style.bottom = bottom + 'px';
+        stripe.textContent = String(gap);
+      }
+    }
+  }
+
+  const boxes = new Map<Element, HTMLAnchorElement>();
+  function redraw() {
+    const origin = drawing.getBoundingClientRect();
+    boxes.forEach((box, target) => measure(target, box, origin));
+    if (selected) select(selected);
+    updatePalette();
+  }
+  function updatePalette() {
+    for (const chip of panel.querySelectorAll('i')) {
+      chip.parentElement!.querySelector('code')!.textContent = hexColor(getComputedStyle(chip).backgroundColor);
+    }
+  }
+  const observer = new ResizeObserver(redraw);
+  const theme = new MutationObserver(updatePalette);
+
+  function openInspector() {
+    if (!inspector.hidden || document.querySelector('dialog[open]')) return;
+    previous = document.activeElement as HTMLElement;
+    for (const element of page) element.inert = true;
+    inspector.hidden = false;
+    for (const target of document.querySelectorAll('[data-source]')) {
+      if (target.closest('.prose *')) continue;
+      const file = target.getAttribute('data-source')!;
+      const path = sourcePath(file);
+      if (!path) continue;
+      const box = template.content.querySelector('a')!.cloneNode(true) as HTMLAnchorElement;
+      const name = file.split('/').pop()!;
+      box.href = inspector.dataset.repository + path;
+      box.querySelector('b')!.textContent = name;
+      box.classList.toggle('nested', !!target.parentElement?.closest('[data-source]'));
+      box.title = '在 GitHub 查看 src/' + file;
+      box.setAttribute('aria-label', box.title);
+      box.addEventListener('pointerenter', () => select(box));
+      box.addEventListener('focus', () => select(box));
+      // Touchscreens have no hover. Preview on tap, then use the source link in the toolbar.
+      let touch = false;
+      box.addEventListener('pointerdown', event => { touch = event.pointerType === 'touch'; });
+      box.addEventListener('click', event => {
+        if (touch && event.detail) event.preventDefault();
+        select(box);
+      });
+      drawing.append(box);
+      boxes.set(target, box);
+      observer.observe(target);
+    }
+    observer.observe(document.body);
+    theme.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    redraw();
+    const visible = [...boxes.values()].filter(box => !box.hidden);
+    const initial = visible.find(box => {
+      const r = box.getBoundingClientRect();
+      return r.height > 84 && r.bottom > 80 && r.top < innerHeight - 80;
+    }) ?? visible[0];
+    if (initial) select(initial);
+    inspector.focus({ preventScroll: true });
+  }
+
+  function closeInspector() {
+    observer.disconnect();
+    theme.disconnect();
+    inspector.hidden = true;
+    drawing.replaceChildren();
+    boxes.clear();
+    selected = undefined;
+    for (const element of page) element.inert = false;
+    previous?.focus({ preventScroll: true });
+    const url = new URL(location.href);
+    if (url.searchParams.get('inspect') === '1') {
+      url.searchParams.delete('inspect');
+      history.replaceState(history.state, '', url);
+    }
+  }
+
+  toggle.hidden = false;
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+    if (!inspector.hidden) updatePalette();
+  });
+  toggle.addEventListener('click', openInspector);
+  close.addEventListener('click', closeInspector);
+  let altAlone = false;
+  window.addEventListener('keydown', event => {
+    if (event.repeat) return;
+    altAlone = event.key === 'Alt' && !event.metaKey && !event.ctrlKey && !event.shiftKey
+      && !event.isComposing && !(event.target instanceof Element && event.target.closest('input, textarea, select, [contenteditable]'));
+    if (event.key === 'Escape' && !inspector.hidden) closeInspector();
+  });
+  window.addEventListener('pointerdown', () => { altAlone = false; });
+  window.addEventListener('blur', () => { altAlone = false; });
+  window.addEventListener('keyup', event => {
+    if (event.key !== 'Alt' || !altAlone) return;
+    altAlone = false;
+    if (inspector.hidden) openInspector();
+    else closeInspector();
+  });
+  if (new URLSearchParams(location.search).get('inspect') === '1') openInspector();
+</script>
+
+<style>
+  :global(.inspect-toggle) {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 0;
+    min-height: 44px;
+    color: var(--muted);
+    font: .8125rem var(--sans);
+    border: 0;
+    background: none;
+  }
+  :global(.inspect-toggle:hover) { color: var(--accent); }
+  :global(body:has(.inspector:not([hidden])) .paper::before) { display: none; }
+  .inspector {
+    --stroke: light-dark(#2258dc, #90baff);
+    --faint: color-mix(in srgb, var(--stroke) 45%, transparent);
+    --wash: color-mix(in srgb, var(--stroke) 8%, transparent);
+    --measure: light-dark(#99420f, #ffbe8d);
+    --stripe: color-mix(in srgb, var(--measure) 17%, transparent);
+    --safe: calc(98px + env(safe-area-inset-bottom));
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    outline: none;
+    font: 12px/1.45 var(--mono);
+    color: var(--stroke);
+  }
+  .inspector::after { content: ''; position: absolute; top: 100%; left: 0; width: 1px; height: var(--safe); }
+  .drawing {
+    position: absolute;
+    inset: 0;
+    overflow: clip;
+    background-image: linear-gradient(90deg, var(--wash) 1px, transparent 1px),
+                      linear-gradient(var(--wash) 1px, transparent 1px);
+    background-size: 20px 20px;
+    background-position: center top;
+  }
+  .box {
+    position: absolute;
+    display: block;
+    outline: 1px dashed var(--faint);
+    outline-offset: -1px;
+    color: inherit;
+    text-decoration: none;
+    scroll-margin-block: 40px var(--safe);
+    -webkit-tap-highlight-color: transparent;
+  }
+  .box.selected { outline: 1.5px solid var(--stroke); background: var(--wash); }
+  .box:focus-visible { outline: 2px solid var(--stroke); }
+  .box::before, .box::after {
+    content: '';
+    position: absolute;
+    height: 7px;
+    width: 7px;
+    border: 1.5px solid;
+    background: var(--paper);
+    opacity: .7;
+  }
+  .box::before { inset: -3px auto auto -3px; }
+  .box::after { inset: auto -3px -3px auto; }
+  .nested:not(.selected)::before, .nested:not(.selected)::after { display: none; }
+  .tag {
+    position: absolute;
+    top: 50%;
+    right: calc(100% + 28px);
+    transform: translateY(-50%);
+    display: grid;
+    width: max-content;
+    max-width: 165px;
+    padding: 5px 9px;
+    border: 1px solid var(--faint);
+    border-radius: 5px;
+    background: var(--paper);
+    overflow-wrap: anywhere;
+    text-align: right;
+  }
+  .tag::after { content: ''; position: absolute; left: 100%; top: 50%; width: 28px; border-top: 1px solid var(--faint); }
+  .tag b { font-weight: 550; }
+  .tag small { font: 11px/1.4 var(--mono); color: var(--muted); }
+  .selected .tag { background: var(--primary); border-color: var(--primary); color: white; }
+  .selected .tag small { color: #e3ecff; }
+  .nested .tag { display: none; }
+  .ruler, .pad, .gap { display: none; position: absolute; pointer-events: none; font-size: 11px; }
+  .selected .pad, .selected .gap {
+    display: grid;
+    place-items: center;
+    color: var(--measure);
+    background: repeating-linear-gradient(-45deg, var(--stripe) 0 1px, transparent 1px 6px);
+  }
+  .pad { inset-inline: 0; }
+  .top { top: 0; }
+  .bottom { bottom: 0; }
+  .selected .gap { font-weight: 650; border-inline: 1px solid var(--stripe); }
+  .selected:not(.compact) .ruler {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    white-space: nowrap;
+    gap: 7px;
+  }
+  .ruler::before, .ruler::after { content: ''; flex: 1; background: currentColor; }
+  .height {
+    writing-mode: vertical-rl;
+    inset-block-start: -36px;
+    top: 0;
+    height: 100%;
+    width: 24px;
+    border-block: 0;
+    border-inline: 1px solid;
+  }
+  .height::before, .height::after { width: 1px; }
+  .width { inset: -24px 0 auto; height: 16px; border-inline: 1px solid; }
+  .width::before, .width::after { height: 1px; }
+
+  aside {
+    position: fixed;
+    inset: auto 0 max(14px, env(safe-area-inset-bottom));
+    margin-inline: auto;
+    width: min(92%, 55rem);
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    padding: 14px 14px 14px 22px;
+    color: var(--ink);
+    background: var(--surface);
+    border: 1px solid var(--faint);
+    border-radius: 14px;
+    box-shadow: 0 8px 40px #101f5124, 0 2px 4px #08102b10;
+  }
+  .mode, .selection a, .palette span {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .mode { color: var(--stroke); font: 600 15px/1.4 var(--sans); white-space: nowrap; }
+  kbd {
+    font: 12px/1.5 var(--mono);
+    padding-inline: 5px;
+    border: 1px solid var(--line);
+    border-bottom-width: 2px;
+    border-radius: 5px;
+    color: var(--muted);
+  }
+  .selection { margin-right: auto; min-width: 0; padding-left: 20px; border-left: 1px solid var(--line); }
+  .selection a { width: fit-content; max-width: 100%; color: var(--ink); text-decoration: none; }
+  .selection a:hover { color: var(--accent); }
+  .selection b { font-size: 14px; text-overflow: ellipsis; overflow: hidden; white-space: nowrap; }
+  .metrics { display: flex; flex-wrap: wrap; gap: 0 12px; margin-top: 3px; color: var(--muted); }
+  .metrics span { display: flex; gap: 5px; white-space: nowrap; }
+  .metrics em { font-style: normal; }
+  .metrics span:first-child em { display: none; }
+  .palette { display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px 14px; }
+  .palette i { height: 13px; width: 13px; border-radius: 4px; box-shadow: inset 0 0 0 1px #8291b455; }
+  .palette em { display: none; }
+  .ink { background: var(--ink); }
+  .accent { background: var(--accent); }
+  .paper-color { background: var(--paper); }
+  .muted { background: var(--muted); }
+  code { user-select: all; }
+  button {
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: var(--soft);
+    color: inherit;
+    width: 40px;
+    height: 40px;
+    flex-shrink: 0;
+  }
+  button:hover { background: var(--tint); color: var(--accent); }
+  @media (min-width: 89rem) and (min-height: 520px) {
+    .inspector { --safe: 0px; }
+    aside {
+      inset: 76px 22px auto auto;
+      width: clamp(192px, calc(50% - 27.5rem - 84px), 230px);
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 13px 0;
+      padding: 12px 16px 16px;
+      border-radius: 10px;
+    }
+    button { grid-area: 1 / 2; height: 32px; width: 32px; margin-right: -5px; }
+    .selection, .palette { grid-column: 1 / -1; border-top: 1px dashed var(--line); padding-top: 14px; }
+    .selection { border-left: 0; padding-left: 0; }
+    .selection b { white-space: normal; overflow-wrap: anywhere; }
+    .selection { width: 100%; }
+    .metrics { display: grid; margin-top: 10px; gap: 5px; }
+    .metrics span { justify-content: space-between; }
+    .metrics span:first-child em { display: inline; }
+    .metrics code { color: var(--ink); }
+    .palette { grid-template-columns: 1fr; gap: 9px; }
+    .palette em { display: inline; font: 12px var(--sans); margin-right: auto; color: var(--muted); }
+  }
+  @media (max-width: 1310px) {
+    .tag { max-width: 132px; font-size: 11px; }
+  }
+  @media (max-width: 1240px) {
+    .box .tag {
+      top: 0;
+      right: auto;
+      left: 10px;
+      max-width: calc(100% - 20px);
+      transform: translateY(-50%);
+      font-size: 10px;
+      border-radius: 3px;
+      padding: 1px 5px;
+    }
+    .box:first-child .tag, .compact:not(.selected) .tag,
+    .tag::after, .tag small { display: none; }
+    .box.selected .width {
+      inset: -10px 8px auto auto;
+      padding: 0 6px;
+      background: var(--paper);
+      border: 1px solid var(--faint);
+      border-radius: 3px;
+      height: 19px;
+      gap: 0;
+    }
+    .width::before, .width::after { display: none; }
+  }
+  @media (max-width: 840px) {
+    aside { padding: 12px 14px; gap: 12px; }
+    .mode strong, kbd { display: none; }
+    .selection { padding-left: 12px; }
+    .height { inset-block-start: -24px; width: 18px; }
+  }
+  @media (max-width: 660px) {
+    .inspector { --safe: calc(140px + env(safe-area-inset-bottom)); }
+    .selected .height { display: none !important; }
+    aside { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; }
+    .selection { margin-right: 0; padding-left: 0; border: 0; }
+    .metrics { font-size: 11px; }
+    .palette { grid-area: 2 / 1 / 3 / -1; display: flex; flex-wrap: wrap; gap: 4px 8px; justify-content: space-between; }
+    .palette span { gap: 3px; font-size: 10px; }
+    .palette i { height: 10px; width: 10px; }
+    :global(.inspect-toggle) { font-size: .75rem; }
+    .box:not(.selected) .tag { display: none; }
+  }
+  @media (max-width: 350px) {
+    .palette { display: grid; grid-template-columns: 1fr 1fr; }
+  }
+  @media print { .inspector, :global(.inspect-toggle) { display: none; } }
+</style>

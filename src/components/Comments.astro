@@ -13,7 +13,7 @@ const origin = Astro.site?.origin;
 const preview = import.meta.env.DEV || !origin || !origins.includes(origin);
 ---
 {(preview || (repoId && categoryId)) && (
-  <section class="comments" aria-label="评论" data-comment-term={term}>
+  <section class="comments" data-source="components/Comments.astro" aria-label="评论" data-comment-term={term}>
     <header>
       <h2>评论</h2>
       {preview ? <span class="draft">离线预览</span> :

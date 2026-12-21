@@ -28,7 +28,7 @@ const sections = headings.filter(heading => heading.depth === 2);
   {isPost && <progress class="reading-progress" aria-label="文章阅读进度" value="0" hidden></progress>}
   <article class="detail">
     <a class="backlink" href={sitePath(entry.collection + '/')}><Icon name="left" size={16} /> {isPost ? '博客' : '项目'}</a>
-    <header class="detail-head">
+    <header class="detail-head" data-source="layouts/EntryLayout.astro">
       <h1>{title}</h1>
       <p>{summary}</p>
       <div class="entry-meta">
@@ -37,11 +37,11 @@ const sections = headings.filter(heading => heading.depth === 2);
       </div>
     </header>
     <slot name="media" />
-    {sections.length > 1 && <details class="toc">
+    {sections.length > 1 && <details class="toc" data-source="layouts/EntryLayout.astro">
       <summary>{tocLabel}</summary>
       <nav aria-label={tocLabel}><ul>{sections.map(heading => <li><a href={'#' + heading.slug}>{heading.text}</a></li>)}</ul></nav>
     </details>}
-    <div class="prose"><slot /></div>
+    <div class="prose" data-source={!draft && entry.filePath?.startsWith('src/') ? entry.filePath.slice(4) : 'layouts/EntryLayout.astro'}><slot /></div>
     <slot name="after-content" />
     {!draft && entry.data.comments && <Comments term={entry.collection + '/' + (entry.data.commentId ?? entry.id)} />}
   </article>

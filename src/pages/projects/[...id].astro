@@ -27,7 +27,7 @@ const cover = projectCover(data);
   </Fragment>
   <Fragment slot="media">
     {comparison ? <CompressionDemo {comparison} /> : cover &&
-      <figure class="entry-figure"><img src={sitePath(cover.path)} alt={cover.alt} /></figure>}
+      <figure class="entry-figure" data-source="pages/projects/[...id].astro"><img src={sitePath(cover.path)} alt={cover.alt} /></figure>}
   </Fragment>
   <Content />
 </EntryLayout>
