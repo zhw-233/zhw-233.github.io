@@ -10,7 +10,7 @@ const Heading = home ? 'h3' : 'h2';
 <article data-category={category}>
   <a class="entry-link" data-source="components/PostRow.astro" href={sitePath('blog/' + post.id + '/')}>
     <div class="post-heading">
-      <Heading class="entry-title">{title}</Heading>
+      <Heading class="entry-title">{title}{!draft && <span data-stamp hidden />}</Heading>
       <div class="post-meta">
         {draft && <span class="draft">草稿</span>}
         <span>{category}</span>

@@ -1,0 +1,140 @@
+---
+import { createHash } from 'node:crypto';
+import { getCollection } from 'astro:content';
+import { sitePath } from '../lib/site';
+import type { Catalog } from '../lib/visits';
+
+const groups = await Promise.all([getCollection('projects'), getCollection('blog')]);
+const catalog: Catalog = {};
+for (const { collection, id, data, body } of groups.flat()) {
+  if (data.draft) continue;
+  const version = createHash('sha256').update(JSON.stringify([data, body])).digest('hex').slice(0, 16);
+  catalog[sitePath(collection + '/' + id + '/')] = { version, title: data.title };
+}
+---
+<span hidden data-catalog={JSON.stringify(catalog)} data-base={sitePath()}></span>
+
+<script>
+  import { readVisit, recordProgress, visitPage, type Catalog, type Visit } from '../lib/visits';
+
+  const source = document.querySelector<HTMLElement>('[data-catalog]');
+  if (source) start(source);
+
+  function start(source: HTMLElement) {
+    const catalog: Catalog = JSON.parse(source.dataset.catalog!);
+    const key = 'zhw-visit-v1:' + source.dataset.base;
+    const path = decodeURI(location.pathname).replace(/\/?$/, '/');
+    const read = () => readVisit(localStorage.getItem(key));
+    const write = (visit: Visit) => localStorage.setItem(key, JSON.stringify(visit));
+    const prose = document.querySelector<HTMLElement>('.detail .prose');
+    const resume = document.querySelector<HTMLButtonElement>('[data-resume]');
+    const entry = catalog[path];
+    let revision = 0;
+    // Capture the revision at scroll time. A clean page has nothing to flush on pagehide.
+    let pendingRevision: number | undefined;
+    let timer: number;
+
+    function paint(visit: Visit) {
+      revision = visit.bookmarkRevision;
+      for (const flag of document.querySelectorAll<HTMLElement>('[data-stamp]')) {
+        const url = flag.closest('a')!.getAttribute('href')!;
+        if (!catalog[url]) continue;
+        const seen = visit.seen[url];
+        flag.hidden = seen === catalog[url].version;
+        flag.textContent = seen ? '更新' : 'NEW!';
+        flag.classList.toggle('changed', !!seen);
+      }
+
+      const previous = document.querySelector<HTMLElement>('[data-previous]');
+      if (previous) {
+        previous.hidden = !visit.previous;
+        if (visit.previous) previous.textContent = '上次来访 ' + new Date(visit.previous).toLocaleString('zh-CN', {
+          month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false,
+        });
+      }
+
+      const mark = visit.bookmark;
+      const link = document.querySelector<HTMLAnchorElement>('[data-bookmark]');
+      if (link) {
+        link.hidden = !mark;
+        if (mark) {
+          link.href = mark.path + '?resume=1';
+          link.querySelector('span')!.textContent = '继续读《' + catalog[mark.path].title + '》';
+          link.querySelector('small')!.textContent = Math.round(mark.progress * 100) + '%';
+        }
+      }
+      if (resume) {
+        resume.hidden = mark?.path !== path;
+        if (mark?.path === path) resume.textContent = '接着读 · ' + Math.round(mark.progress * 100) + '%';
+      }
+    }
+    function refresh() {
+      try {
+        const visit = visitPage(catalog, path, Date.now(), read());
+        write(visit);
+        paint(visit);
+      } catch { /* 存储不可用时不显示来访记录。 */ }
+    }
+    refresh();
+    window.addEventListener('pageshow', event => { if (event.persisted) refresh(); });
+    window.addEventListener('storage', event => {
+      if (event.key === key || event.key === null) {
+        try {
+          const latest = read();
+          if (!latest || latest.bookmarkRevision !== revision) {
+            window.clearTimeout(timer);
+            pendingRevision = undefined;
+          }
+          paint(visitPage(catalog, '', Date.now(), latest));
+        } catch { /* 本地存储可能已被禁用。 */ }
+      }
+    });
+
+    if (!prose || !entry || !resume) return;
+    function continueReading() {
+      let mark;
+      try { mark = visitPage(catalog, '', Date.now(), read()).bookmark; } catch { return; }
+      if (mark?.path !== path) return;
+      resume!.hidden = true;
+      const { top, height } = prose!.getBoundingClientRect();
+      const distance = height - document.documentElement.clientHeight;
+      if (distance > 0) window.scrollBy({ top: top + distance * mark.progress, behavior: 'instant' });
+    }
+    resume.addEventListener('click', continueReading);
+    const url = new URL(location.href);
+    if (url.searchParams.get('resume') === '1' && !url.hash) {
+      url.searchParams.delete('resume');
+      history.replaceState(history.state, '', url);
+      if (document.readyState === 'complete') continueReading();
+      else window.addEventListener('load', continueReading, { once: true });
+    }
+
+    function savePosition() {
+      window.clearTimeout(timer);
+      if (pendingRevision === undefined) return;
+      const base = pendingRevision;
+      pendingRevision = undefined;
+      if (prose!.closest('[inert]')) return;
+      const { top, height } = prose!.getBoundingClientRect();
+      const distance = height - document.documentElement.clientHeight;
+      if (distance <= 0 || top >= 0) return;
+      const progress = -top / distance;
+      try {
+        const visit = read();
+        if (!visit) return;
+        const next = recordProgress(visit, path, entry.version, progress, base);
+        if (!next) return;
+        write(next);
+        paint(next);
+      } catch { /* 无法保存时仍然可以正常阅读。 */ }
+    }
+    window.addEventListener('scroll', () => {
+      if (document.hidden || prose.closest('[inert]')) return;
+      pendingRevision = revision;
+      window.clearTimeout(timer);
+      timer = window.setTimeout(savePosition, 250);
+    }, { passive: true });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) savePosition(); });
+    window.addEventListener('pagehide', savePosition);
+  }
+</script>

@@ -3,6 +3,7 @@ import SiteLayout from '../layouts/SiteLayout.astro';
 import ProjectRow from '../components/ProjectRow.astro';
 import PostRow from '../components/PostRow.astro';
 import Icon from '../components/Icon.astro';
+import NightSky from '../components/NightSky.astro';
 import { listPosts, listProjects } from '../lib/entries';
 import { site, sitePath } from '../lib/site';
 
@@ -12,10 +13,11 @@ const recentPosts = posts.slice(0, site.home.posts);
 const { illustration } = site;
 ---
 <SiteLayout title={site.name + ' · 项目与博客'} section="home" image={illustration}>
+  <NightSky />
   <header class="greeting" data-source="pages/index.astro">
     <div>
       <h1>
-        你好呀，我是 <span class="name">
+        <span class="day">你好呀</span><span class="night">晚上好</span>，我是 <span class="name">
           {site.name}
           <svg viewBox="0 0 127 11" fill="none" stroke="currentColor" stroke-width="2.1"
             stroke-linecap="round" preserveAspectRatio="none" aria-hidden="true">
@@ -23,16 +25,33 @@ const { illustration } = site;
           </svg>
         </span>
       </h1>
-      <p>{site.intro.map(line => <span>{line}</span>)}</p>
+      <p class="day">{site.intro.map(line => <span>{line}</span>)}</p>
+      <p class="night"><span>这么晚了，你也还没睡呀 <em>(。-ω-)zzz</em></span><span>小声点，小白猫刚睡着。</span></p>
+      <small data-previous hidden></small>
     </div>
     <figure class="desk">
       <img src={sitePath(illustration.path)} alt={illustration.alt} width={illustration.width} height={illustration.height} fetchpriority="high" />
-      <svg viewBox="0 0 900 600" fill="none" stroke="currentColor" stroke-width="7"
+      <svg class="night sleepy" viewBox="0 0 900 600" aria-hidden="true">
+        <path fill="#fdede3" d="M356 268l10-15 12-2q30-5 47 16l16 26-7 43-53-2-19-28-9-18-15-18Z
+          M489 328l11-25q30-15 55-4l28 6-10 24-32 1Z M428 340h61v45h-61Z" />
+        <path d="M357 303Q386 325 427 304Q389 345 357 303ZM496 304Q536 323 569 302Q536 344 496 304Z" fill="#151543" />
+        <path d="M358 297l9 12m200-13-8 11M445 351Q458 364 471 351"
+          fill="none" stroke="#151543" stroke-width="7" stroke-linecap="round"/>
+        <path class="doze" d="m73 215 56-6-44 60 57-8m-119-93 32-4-26 35 33-5"
+          stroke="var(--accent)" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+      </svg>
+      <svg class="glow" viewBox="0 0 900 600" fill="none" stroke="currentColor" stroke-width="7"
         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d="M783 395q15-1 33-5l-27 33q18-1 34-5M842 344q21 0 40-6l-32 42q21-1 39-7" />
       </svg>
     </figure>
   </header>
+  <a class="bookmark" data-bookmark data-source="pages/index.astro" hidden>
+    <svg width="20" height="23" viewBox="0 0 20 23" fill="var(--tint)" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true">
+      <path d="M4 2l12-.5.6 19-6.4-4.4-6.6 4.4Z" /><path d="M7 6h6M7 10h4"/>
+    </svg>
+    <span></span><small></small><Icon name="right" size={16} />
+  </a>
   <section id="projects" aria-labelledby="projects-title">
     <h2 id="projects-title" class="sr-only">项目</h2>
     {homeProjects.length > 0
@@ -65,12 +84,40 @@ const { illustration } = site;
     width: 100%;
     height: 100%;
     pointer-events: none;
+  }
+  .glow {
     color: light-dark(transparent, var(--accent));
     background: radial-gradient(ellipse 22% 32% at 23% 66%, color-mix(in srgb, currentColor 34%, transparent), transparent);
     mix-blend-mode: screen;
   }
+  .greeting em { font: 1em var(--mono); white-space: nowrap; }
+  :global(html:not([data-night])) .night, :global([data-night]) .day { display: none; }
+  :global([data-night]) .glow {
+    background: radial-gradient(ellipse 23% 34% at 23% 66%, #678bffb0, transparent);
+    color: var(--accent);
+  }
+  :global([data-night]) .desk {
+    filter: drop-shadow(0 0 24px light-dark(#688deb33, #5f80ff55));
+  }
+  [data-previous] { display: block; margin-top: 12px; color: var(--muted); font: .92rem var(--pen); }
+  .bookmark {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    width: fit-content;
+    max-width: 100%;
+    min-height: 44px;
+    margin: -20px 0 14px;
+    font-size: .9375rem;
+    text-decoration: none;
+  }
+  .bookmark span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bookmark small { font: .85rem var(--mono); }
+  .bookmark:hover span { text-decoration: underline; }
   @media (prefers-reduced-motion: no-preference) {
     .desk svg { transition: color .32s; }
+    .doze { animation: drift 5s ease-in-out infinite; }
+    @keyframes drift { 50% { transform: translate(-8px, -25px); opacity: .55; } }
   }
   h1 { margin-bottom: clamp(16px, 2vw, 20px); }
   .name {
@@ -104,6 +151,9 @@ const { illustration } = site;
     .greeting > div { display: contents; }
     h1 { grid-column: 1 / -1; margin: 0; }
     .greeting p { line-height: 1.88; }
+    [data-previous] { grid-column: 1 / -1; margin-top: -8px; }
+    .desk { grid-column: 2; grid-row: 2; }
+    .bookmark { margin-top: -12px; }
     .desk svg { stroke-width: 9; }
   }
 </style>

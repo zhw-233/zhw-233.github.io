@@ -106,6 +106,10 @@ status: 开发中
 
 [猫爪方格纸](src/components/PaperBackground.astro)和正文共用 `--shell-width`，猫爪和纸飞机只放在两侧留白里。屏幕宽度不超过 680px 时收起装饰。文章、项目详情和 404 页只留淡淡的边缘方格。
 
+访客当地时间凌晨 0 点到 5 点打开首页，会看到[深夜星空](src/components/NightSky.astro)和打瞌睡的猫娘。手动选过的配色优先。白天可以在首页网址后加 `?night=1` 试看深色夜景，不改保存的配色。
+
+[来访记录](src/components/VisitMemory.astro)只存在当前浏览器的本地存储里，按站点路径分开。首次访问记下公开内容的版本，之后有新增或修改就会在列表标出来，点开对应页面后消失。间隔半小时再访问，首页会显示上次到访时间。没读完的长文会留一个书签，点「继续读」回到原来的百分比。读完、文章有改动或下架后，书签自动失效。
+
 [头像](public/favicon.png)和[首页插画](public/media/desk.webp)里是同一只猫娘，两张图都用图像生成工具做的。[项目小图](src/components/ProjectSketch.astro)和[界面图标](src/components/Icon.astro)用的是 SVG。西文字体 [Geist](public/licenses/Geist-OFL.txt) 随网站一起加载。
 
 单按 Alt（Mac 上的 Option）或点页脚「透视」，可以查看标出的组件尺寸、内边距、间距和当前配色。鼠标移到组件上或按 Tab 切换，点击会打开 GitHub 上的源码。手机上先点组件，再点面板里的文件名。按 Esc、再按一次 Alt 或点关闭按钮退出。网址后加 `?inspect=1` 可以直接进入透视模式。

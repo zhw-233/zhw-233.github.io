@@ -1,0 +1,92 @@
+<div class="sky" aria-hidden="true">
+  <svg class="moon" viewBox="0 0 166 164" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M95 25C49 60 91 114 136 89 106 143 35 103 50 55 56 36 72 25 95 25Z" fill="#ffdf8b" />
+    <path d="M64 45Q52 61 59 79m5 10 4 5" stroke="#fff6d7" stroke-width="3" />
+    <path d="M46 74C-29 138 110 92 146 45q15-21-10-13" stroke="var(--starlight)" stroke-dasharray="3 6"/>
+    <path d="m115 35 3 10 10 3-10 4-3 11-4-11-10-4 10-3ZM29 98l3 6 6 2-6 3-2 7-3-7-7-2 7-3Z" fill="currentColor"/>
+    <path d="M36 44v12m-6-6h12m83 65v9m-4-5h8" />
+  </svg>
+  <svg class="constellation" viewBox="0 0 180 196" fill="none" stroke="currentColor" stroke-linejoin="round">
+    <path d="M29 155 72 124 125 138 147 80 90 55 57 18M147 80l-11-43" stroke-dasharray="4 5" stroke="var(--starlight)" />
+    <g fill="currentColor">
+      <path d="m147 66 4 10 10 4-10 3-4 12-4-12-10-3 10-4ZM72 114l3 7 7 3-7 2-3 8-3-8-7-2 7-3Z" />
+      <circle cx="29" cy="155" r="3"/><circle cx="125" cy="138" r="3"/><circle cx="90" cy="55" r="4"/>
+      <circle cx="136" cy="37" r="2"/><circle cx="57" cy="18" r="2"/>
+    </g>
+  </svg>
+  <i class="meteor"></i><i class="meteor delayed"></i>
+</div>
+
+<style>
+  :global(html[data-night]:not([data-theme="light"])) {
+    color-scheme: dark;
+    --paper: #0e1327;
+    --accent: #a5c3ff;
+    --line: #303c5c;
+  }
+  :global(html[data-night] .paper) { opacity: .32; }
+  :global(html[data-night] .paper .tracks), :global(html[data-night] .paper .plane) { display: none; }
+  .sky { display: none; }
+  :global([data-night]) .sky {
+    --margin: calc((100% - var(--shell-width)) / 2);
+    --starlight: light-dark(#627fc8, #a5bfff);
+    color: light-dark(#c88937, #ffe7a3);
+    display: block;
+    position: absolute;
+    inset: 0;
+    isolation: isolate;
+    pointer-events: none;
+    z-index: -1;
+    overflow: hidden;
+    background:
+      radial-gradient(ellipse 68% 38rem at 90% 0, light-dark(#d7e4ff88, #39458273), transparent),
+      radial-gradient(ellipse 60% 40rem at 0 76%, light-dark(#efe5ff77, #543f8755), transparent);
+  }
+  .sky::before, .sky::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(circle at 13% 26%, currentColor 1px, transparent 2px) 0 0 / 179px 217px,
+      radial-gradient(circle at 66% 83%, var(--starlight) 1px, transparent 1.8px) 0 0 / 131px 153px,
+      radial-gradient(circle at 49% 47%, var(--starlight) .6px, transparent 1.2px) 0 0 / 81px 103px;
+    mask-image: linear-gradient(90deg, black, transparent var(--margin), transparent calc(100% - var(--margin)), black),
+      linear-gradient(#0009, transparent 24rem);
+    opacity: .75;
+  }
+  .sky::after { background-position: 23px 83px, 55px 41px, 68px 29px; opacity: .4; }
+  svg { position: absolute; }
+  .moon { width: min(var(--margin), 10rem); top: 9%; left: max(0px, (var(--margin) - 10rem) / 2); transform: rotate(-9deg); }
+  .constellation { width: min(var(--margin), 12rem); right: max(0px, (var(--margin) - 12rem) / 2); top: 40%; }
+  @media (max-width: 960px) {
+    .moon { width: min(3.6rem, var(--margin)); top: 4.5rem; left: 0; }
+    .constellation { display: none; }
+  }
+  @media (max-width: 680px) {
+    .moon { display: none; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .sky::after { animation: twinkle 5s ease-in-out infinite alternate; }
+    @keyframes twinkle { to { opacity: .85; } }
+    .meteor {
+      position: absolute;
+      top: 4%;
+      right: 4%;
+      width: clamp(68px, 12vw, 170px);
+      height: 2px;
+      background: linear-gradient(to right, currentColor, var(--starlight) 12%, transparent);
+      filter: drop-shadow(0 0 5px var(--starlight));
+      border-radius: 100% 0 0 100%;
+      opacity: 0;
+      animation: shoot 14s linear 1s infinite;
+    }
+    .meteor::before { content: ''; display: block; width: 4px; height: 4px; margin-top: -1px; border-radius: 50%; background: currentColor; }
+    .delayed { top: 55%; left: 9%; animation-delay: 8s; animation-duration: 17s; }
+    @keyframes shoot {
+      0% { transform: rotate(-35deg) translateX(60%); }
+      2%, 6% { opacity: 1; }
+      10%, 100% { transform: rotate(-35deg) translateX(-150%); opacity: 0; }
+    }
+  }
+  @media print, (forced-colors: active) { .sky { display: none !important; } }
+</style>

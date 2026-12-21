@@ -31,6 +31,7 @@ const { Content, headings } = await render(entry);
     {updated && updated > date && <span>更新于 <time datetime={updated}>{updated}</time></span>}
     <span>{category}</span>
     {tags.map(tag => <span>#{tag}</span>)}
+    {!entry.data.draft && <button type="button" data-resume hidden></button>}
   </Fragment>
   <Content />
   <Fragment slot="after-content">
@@ -48,6 +49,14 @@ const { Content, headings } = await render(entry);
 </EntryLayout>
 
 <style>
+  [data-resume] {
+    color: var(--accent);
+    font: inherit;
+    background: var(--tint);
+    padding: 4px 10px;
+    border: 0;
+    border-radius: 6px;
+  }
   .post-nav {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
