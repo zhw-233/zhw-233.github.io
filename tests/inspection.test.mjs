@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { hexColor, sourcePath, spacing } from '../src/lib/inspection.ts';
+import { hexColor, layoutGaps, sourcePath, spacing } from '../src/lib/inspection.ts';
 
 test('all static inspector targets point to real component files', () => {
   const files = readdirSync('src', { recursive: true }).filter(path => path.endsWith('.astro'));
@@ -33,4 +33,27 @@ test('inspector converts the site palette to hex and formats CSS padding in orde
   assert.equal(spacing(18, 0, 18, 0), '18 0');
   assert.equal(spacing(44, 0, 48, 0), '44 0 48');
   assert.equal(spacing(1.7, 5, 12.2, 6), '2 5 12 6');
+});
+
+test('the inspector only reports the gap axes used by visible flex items', () => {
+  const style = { display: 'flex', flexDirection: 'column', flexWrap: 'wrap', columnGap: '6px', rowGap: '6px' };
+  const heading = { left: 0, right: 64, top: 0, bottom: 36 };
+  const filters = { left: 0, right: 195, top: 42, bottom: 86 };
+  const sibling = { left: 210, right: 320, top: 0, bottom: 36 };
+  assert.deepEqual(layoutGaps(style, [heading, filters], 324), { columnGap: 0, rowGap: 6 });
+  assert.deepEqual(layoutGaps(style, [heading], 324), { columnGap: 0, rowGap: 0 });
+  const row = { ...style, flexDirection: 'row', columnGap: '16px' };
+  assert.deepEqual(layoutGaps(row, [heading, sibling], 324), { columnGap: 16, rowGap: 0 });
+  assert.deepEqual(layoutGaps(row, [heading, sibling, filters], 324), { columnGap: 16, rowGap: 6 });
+  assert.deepEqual(layoutGaps({ ...row, display: 'block' }, [heading, filters], 324), { columnGap: 0, rowGap: 0 });
+});
+
+test('mobile grid gaps use resolved track widths and visible rows', () => {
+  const style = { display: 'grid', flexDirection: 'row', flexWrap: 'nowrap', gridTemplateColumns: '267.3px 48.6px',
+    columnGap: 'min(2.5%, 12px)', rowGap: '10px' };
+  const name = { left: 0, right: 267.3, top: 0, bottom: 40 };
+  const icon = { left: 275.4, right: 324, top: 0, bottom: 40 };
+  const summary = { left: 0, right: 324, top: 50, bottom: 75 };
+  assert.deepEqual(layoutGaps(style, [icon, name, summary], 324), { columnGap: 8, rowGap: 10 });
+  assert.deepEqual(layoutGaps(style, [summary], 324), { columnGap: 0, rowGap: 0 });
 });

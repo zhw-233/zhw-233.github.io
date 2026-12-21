@@ -23,3 +23,30 @@ export function spacing(top: number, right: number, bottom: number, left: number
   }
   return values.join(' ');
 }
+
+type GapStyle = Pick<CSSStyleDeclaration, 'display' | 'flexDirection' | 'flexWrap' | 'gridTemplateColumns' | 'columnGap' | 'rowGap'>;
+type Bounds = Pick<DOMRect, 'left' | 'right' | 'top' | 'bottom'>;
+
+export function layoutGaps(css: GapStyle, items: Bounds[], innerWidth: number) {
+  const grid = css.display.endsWith('grid');
+  const flex = css.display.endsWith('flex');
+  const vertical = css.flexDirection.startsWith('column');
+  const wraps = flex && css.flexWrap !== 'nowrap';
+
+  // A single gap declaration sets both axes, even on a single flex line.
+  const hasColumns = (grid || wraps || (flex && !vertical)) && items.some(a =>
+    items.some(b => a.right <= b.left && a.top < b.bottom && b.top < a.bottom));
+  const hasRows = (grid || wraps || (flex && vertical)) && items.some(a =>
+    items.some(b => a.bottom <= b.top && a.left < b.right && b.left < a.right));
+
+  let column = parseFloat(css.columnGap);
+  if (grid && hasColumns && !css.columnGap.endsWith('px')) {
+    // The two mobile tracks resolve to pixels, but their gap can still be min(%, px).
+    const tracks = css.gridTemplateColumns.split(' ').map(parseFloat);
+    if (tracks.length === 2) column = innerWidth - tracks[0] - tracks[1];
+  }
+  return {
+    columnGap: hasColumns ? Math.max(0, Math.round(column) || 0) : 0,
+    rowGap: hasRows ? Math.max(0, Math.round(parseFloat(css.rowGap)) || 0) : 0,
+  };
+}

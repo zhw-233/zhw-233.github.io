@@ -43,7 +43,7 @@ import Icon from './Icon.astro';
 </div>
 
 <script>
-  import { sourcePath, hexColor, spacing } from '../lib/inspection';
+  import { sourcePath, hexColor, layoutGaps, spacing } from '../lib/inspection';
 
   const toggle = document.querySelector<HTMLButtonElement>('.inspect-toggle')!;
   const inspector = document.querySelector<HTMLElement>('.inspector')!;
@@ -62,12 +62,27 @@ import Icon from './Icon.astro';
     selected = box;
     box.classList.add('selected');
     link.href = box.href;
+    link.title = box.title;
     link.querySelector('b')!.textContent = box.querySelector('b')!.textContent;
     const metrics = [box.dataset.size, box.dataset.pad, box.dataset.columnGap, box.dataset.rowGap];
     panel.querySelectorAll<HTMLElement>('.metrics span').forEach((line, i) => {
       line.hidden = !metrics[i] || metrics[i] === '0';
       line.querySelector('code')!.textContent = metrics[i] ?? '';
     });
+  }
+
+  function layoutItems(target: Element): DOMRect[] {
+    const items: DOMRect[] = [];
+    for (const child of target.children) {
+      const style = getComputedStyle(child);
+      if (style.display === 'contents') {
+        items.push(...layoutItems(child));
+      } else if (style.position !== 'absolute' && style.position !== 'fixed') {
+        const rect = child.getBoundingClientRect();
+        if (rect.width && rect.height) items.push(rect);
+      }
+    }
+    return items;
   }
 
   function measure(target: Element, box: HTMLAnchorElement, origin: DOMRect) {
@@ -80,12 +95,8 @@ import Icon from './Icon.astro';
     const height = Math.round(rect.height);
     const pad = spacing(top, right, bottom, left);
     const size = width + ' × ' + height;
-    const columns = css.gridTemplateColumns.split(' ').map(parseFloat);
-    // On narrow screens the second column and gap are both percentages.
-    const gap = columns.length === 2
-      ? Math.round(rect.width - left - right - columns[0] - columns[1])
-      : Math.round(parseFloat(css.columnGap)) || 0;
-    const rowGap = css.gridTemplateRows.includes(' ') ? Math.round(parseFloat(css.rowGap)) : 0;
+    const items = /(?:flex|grid)$/.test(css.display) ? layoutItems(target) : [];
+    const { columnGap, rowGap } = layoutGaps(css, items, rect.width - left - right);
     box.style.left = rect.left - origin.left + 'px';
     box.style.top = rect.top - origin.top + 'px';
     box.style.width = rect.width + 'px';
@@ -96,8 +107,8 @@ import Icon from './Icon.astro';
     box.classList.toggle('compact', height < 65 || width < 130);
     box.dataset.size = size + ' px';
     box.dataset.pad = pad;
-    box.dataset.columnGap = String(gap);
-    box.dataset.rowGap = String(rowGap || 0);
+    box.dataset.columnGap = String(columnGap);
+    box.dataset.rowGap = String(rowGap);
     for (const [side, value] of [['top', top], ['bottom', bottom]] as const) {
       const stripe = box.querySelector<HTMLElement>('.' + side)!;
       stripe.style.height = value + 'px';
@@ -105,18 +116,18 @@ import Icon from './Icon.astro';
     }
     const stripe = box.querySelector<HTMLElement>('.gap')!;
     stripe.hidden = true;
-    // Only mark a physical gap between two side-by-side children.
-    if (gap && target.children.length === 2) {
-      const [a, b] = Array.from(target.children, child => child.getBoundingClientRect());
-      if (a.width && b.width && Math.abs(b.left - a.right - gap) < 1) {
-        stripe.hidden = false;
-        stripe.style.left = a.right - rect.left + 'px';
-        stripe.style.width = b.left - a.right + 'px';
-        stripe.style.top = top + 'px';
-        stripe.style.bottom = bottom + 'px';
-        stripe.textContent = String(gap);
-      }
-    }
+    // Distributed space (e.g. space-between) isn't part of the CSS gap.
+    if (items.length !== 2 || !(columnGap || rowGap)) return;
+    const [a, b] = items;
+    const start = columnGap ? Math.min(a.right, b.right) : Math.min(a.bottom, b.bottom);
+    const end = columnGap ? Math.max(a.left, b.left) : Math.max(a.top, b.top);
+    if (Math.abs(end - start - (columnGap || rowGap)) >= 1) return;
+    stripe.hidden = false;
+    stripe.classList.toggle('row', !!rowGap);
+    stripe.style.inset = columnGap
+      ? `${top}px ${rect.right - end}px ${bottom}px ${start - rect.left}px`
+      : `${start - rect.top}px ${right}px ${rect.bottom - end}px ${left}px`;
+    stripe.textContent = rowGap && rowGap < 16 ? '' : String(columnGap || rowGap);
   }
 
   const boxes = new Map<Element, HTMLAnchorElement>();
@@ -133,6 +144,15 @@ import Icon from './Icon.astro';
   }
   const observer = new ResizeObserver(redraw);
   const theme = new MutationObserver(updatePalette);
+
+  // Tab can scroll a new box under a stationary pointer. Only actual movement
+  // should take the selection away from the focused keyboard target.
+  drawing.addEventListener('pointermove', event => {
+    if (event.pointerType === 'touch' || !(event.target instanceof Element)) return;
+    if (!event.movementX && !event.movementY && drawing.contains(document.activeElement)) return;
+    const box = event.target.closest<HTMLAnchorElement>('.box');
+    if (box && box !== selected) select(box);
+  });
 
   function openInspector() {
     if (!inspector.hidden || document.querySelector('dialog[open]')) return;
@@ -151,7 +171,6 @@ import Icon from './Icon.astro';
       box.classList.toggle('nested', !!target.parentElement?.closest('[data-source]'));
       box.title = '在 GitHub 查看 src/' + file;
       box.setAttribute('aria-label', box.title);
-      box.addEventListener('pointerenter', () => select(box));
       box.addEventListener('focus', () => select(box));
       // Touchscreens have no hover. Preview on tap, then use the source link in the toolbar.
       let touch = false;
@@ -310,6 +329,7 @@ import Icon from './Icon.astro';
   .top { top: 0; }
   .bottom { bottom: 0; }
   .selected .gap { font-weight: 650; border-inline: 1px solid var(--stripe); }
+  .selected .gap.row { border-inline: none; border-block: 1px solid var(--stripe); }
   .selected:not(.compact) .ruler {
     display: flex;
     align-items: center;
@@ -416,6 +436,7 @@ import Icon from './Icon.astro';
     .tag { max-width: 132px; font-size: 11px; }
   }
   @media (max-width: 1240px) {
+    .box { --ruler-width: 64px; }
     .box .tag {
       top: 0;
       right: auto;
@@ -426,10 +447,13 @@ import Icon from './Icon.astro';
       border-radius: 3px;
       padding: 1px 5px;
     }
+    .box.selected:not(.compact) .tag { max-width: calc(100% - var(--ruler-width) - 26px); }
+    .tag b { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .box:first-child .tag, .compact:not(.selected) .tag,
     .tag::after, .tag small { display: none; }
     .box.selected .width {
       inset: -10px 8px auto auto;
+      width: var(--ruler-width);
       padding: 0 6px;
       background: var(--paper);
       border: 1px solid var(--faint);
