@@ -20,7 +20,7 @@ const sizes = data.comparison && comparisonSizes(data.comparison);
     </div>
     <div class="description">
       <div class="title">
-        <Heading class="entry-title">{data.title}</Heading>
+        <Heading class="entry-title">{data.title}{!data.draft && <span data-stamp hidden />}</Heading>
         {data.status && <span class="status">
           {data.status}
           <svg viewBox="0 0 68 32" fill="none" stroke="currentColor" stroke-width="1.25" preserveAspectRatio="none" aria-hidden="true">

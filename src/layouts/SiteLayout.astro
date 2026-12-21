@@ -2,6 +2,7 @@
 import Icon from '../components/Icon.astro';
 import PaperBackground from '../components/PaperBackground.astro';
 import ThemeToggle from '../components/ThemeToggle.astro';
+import VisitMemory from '../components/VisitMemory.astro';
 import { site, sitePath } from '../lib/site';
 import '../styles/global.css';
 
@@ -26,7 +27,7 @@ const canonical = !notFound && Astro.site && new URL(pagePath, Astro.site).href;
 const shareImage = image && (Astro.site ? new URL(sitePath(image.path), Astro.site).href : sitePath(image.path));
 ---
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-home={section === 'home' || undefined}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -54,10 +55,16 @@ const shareImage = image && (Astro.site ? new URL(sitePath(image.path), Astro.si
     </>}
     <link rel="icon" type="image/png" sizes="128x128" href={sitePath(site.avatar)} />
     <script is:inline>
+      const root = document.documentElement;
+      const previewNight = new URLSearchParams(location.search).get('night') === '1';
+      if (root.hasAttribute('data-home') && (previewNight || new Date().getHours() < 5)) {
+        root.dataset.night = '';
+      }
       try {
         const saved = localStorage.getItem('zhw-theme');
-        if (saved === 'dark' || saved === 'light') document.documentElement.dataset.theme = saved;
+        if (saved === 'dark' || saved === 'light') root.dataset.theme = saved;
       } catch { /* 系统外观仍然可用。 */ }
+      if (previewNight && root.hasAttribute('data-home')) delete root.dataset.theme;
     </script>
   </head>
   <body id="top">
@@ -81,5 +88,6 @@ const shareImage = image && (Astro.site ? new URL(sitePath(image.path), Astro.si
       {isDetail && <a href="#top">回到顶部 <Icon name="up" size={14} /></a>}
       <a href={site.github}>GitHub <Icon name="external" size={13} /></a>
     </footer>
+    {!notFound && <VisitMemory />}
   </body>
 </html>

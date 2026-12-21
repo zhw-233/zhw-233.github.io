@@ -11,7 +11,7 @@ import Icon from './Icon.astro';
   const toggle = document.querySelector<HTMLButtonElement>('#theme-toggle')!;
   const root = document.documentElement;
   const system = window.matchMedia('(prefers-color-scheme: dark)');
-  const dark = () => root.dataset.theme ? root.dataset.theme === 'dark' : system.matches;
+  const dark = () => root.dataset.theme ? root.dataset.theme === 'dark' : root.hasAttribute('data-night') || system.matches;
 
   function updateLabel() {
     toggle.dataset.dark = String(dark());

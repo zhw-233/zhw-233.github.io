@@ -96,6 +96,18 @@ main:focus { outline: none; }
 .entry-title { font-size: clamp(1.125rem, 2.8vw, 1.5rem); line-height: 1.42; font-weight: 625; letter-spacing: -.032em; }
 .entry-summary { margin-top: 5px; color: var(--muted); font-size: clamp(.875rem, 1.9vw, 1rem); line-height: 1.8; text-wrap: balance; }
 .entry-link:is(:hover, :focus-visible) .entry-title { color: var(--accent); }
+[data-stamp] {
+  display: inline-block;
+  vertical-align: .28em;
+  margin-left: .8em;
+  padding: 0 .25em;
+  font: italic 680 .8rem/1.45 var(--sans);
+  color: light-dark(#9b431f, #ffd184);
+  background: linear-gradient(-4deg, transparent 8%, light-dark(#ffe19b, #6d4029) 11% 46%, transparent 50%);
+  transform: rotate(-7deg);
+  letter-spacing: .02em;
+}
+[data-stamp].changed { font: 600 .875rem/1.45 var(--pen); }
 
 /* 正文里的链接始终有一条浅色底线，悬停或聚焦时再从左侧描深。 */
 :is(.prose, .entry-meta, .toc, .empty-state, .missing) a {
