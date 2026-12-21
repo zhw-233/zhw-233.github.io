@@ -27,6 +27,28 @@ export function spacing(top: number, right: number, bottom: number, left: number
 type GapStyle = Pick<CSSStyleDeclaration, 'display' | 'flexDirection' | 'flexWrap' | 'gridTemplateColumns' | 'columnGap' | 'rowGap'>;
 type Bounds = Pick<DOMRect, 'left' | 'right' | 'top' | 'bottom'>;
 
+// Prefer a substantial visible section over a navigation bar or a sliver at
+// the viewport edge. The desktop side panel need not obscure the page at all.
+export function preferredBox<T extends { hidden: boolean; getBoundingClientRect(): Bounds }>(
+  boxes: Iterable<T>, panel: Bounds, viewportHeight: number,
+) {
+  let best: T | undefined;
+  let bestHeight = 0;
+  for (const box of boxes) {
+    if (box.hidden) continue;
+    const rect = box.getBoundingClientRect();
+    const overlaps = rect.left < panel.right && rect.right > panel.left;
+    const bottom = overlaps ? Math.min(panel.top, viewportHeight) : viewportHeight;
+    const visible = Math.max(0, Math.min(rect.bottom, bottom) - Math.max(0, rect.top));
+    if (visible > 84) return box;
+    if (visible > bestHeight) {
+      best = box;
+      bestHeight = visible;
+    }
+  }
+  return best;
+}
+
 export function layoutGaps(css: GapStyle, items: Bounds[], innerWidth: number) {
   const grid = css.display.endsWith('grid');
   const flex = css.display.endsWith('flex');

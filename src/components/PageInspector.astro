@@ -43,23 +43,28 @@ import Icon from './Icon.astro';
 </div>
 
 <script>
-  import { sourcePath, hexColor, layoutGaps, spacing } from '../lib/inspection';
+  import { sourcePath, hexColor, layoutGaps, preferredBox, spacing } from '../lib/inspection';
 
   const toggle = document.querySelector<HTMLButtonElement>('.inspect-toggle')!;
   const inspector = document.querySelector<HTMLElement>('.inspector')!;
   const drawing = inspector.querySelector<HTMLElement>('.drawing')!;
   const template = inspector.querySelector('template')!;
   const panel = inspector.querySelector('aside')!;
+  const selection = panel.querySelector<HTMLElement>('.selection')!;
   const link = panel.querySelector('a')!;
   const close = panel.querySelector('button')!;
   const page = document.querySelectorAll<HTMLElement>('body > :is(.skip-link, .site-header, main, .site-footer)');
   let previous: HTMLElement | null;
   let selected: HTMLAnchorElement | undefined;
 
-  function select(box: HTMLAnchorElement) {
-    if (box.hidden) return;
+  function select(box: HTMLAnchorElement | undefined) {
     selected?.classList.remove('selected');
     selected = box;
+    selection.hidden = !box;
+    if (!box) {
+      link.removeAttribute('href');
+      return;
+    }
     box.classList.add('selected');
     link.href = box.href;
     link.title = box.title;
@@ -132,9 +137,17 @@ import Icon from './Icon.astro';
 
   const boxes = new Map<Element, HTMLAnchorElement>();
   function redraw() {
+    if (inspector.hidden) return;
+    // Hiding a box in measure() can move focus to the document body.
+    const active = document.activeElement;
     const origin = drawing.getBoundingClientRect();
     boxes.forEach((box, target) => measure(target, box, origin));
-    if (selected) select(selected);
+    const next = selected && !selected.hidden
+      ? selected
+      : preferredBox(boxes.values(), panel.getBoundingClientRect(), innerHeight);
+    select(next);
+    const lostFocus = active instanceof HTMLAnchorElement && drawing.contains(active) && active.hidden;
+    if (lostFocus || (!next && active === link)) (next ?? close).focus({ preventScroll: true });
     updatePalette();
   }
   function updatePalette() {
@@ -188,12 +201,6 @@ import Icon from './Icon.astro';
     observer.observe(document.body);
     theme.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
     redraw();
-    const visible = [...boxes.values()].filter(box => !box.hidden);
-    const initial = visible.find(box => {
-      const r = box.getBoundingClientRect();
-      return r.height > 84 && r.bottom > 80 && r.top < innerHeight - 80;
-    }) ?? visible[0];
-    if (initial) select(initial);
     inspector.focus({ preventScroll: true });
   }
 

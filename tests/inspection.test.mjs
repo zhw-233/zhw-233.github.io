@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { hexColor, layoutGaps, sourcePath, spacing } from '../src/lib/inspection.ts';
+import { hexColor, layoutGaps, preferredBox, sourcePath, spacing } from '../src/lib/inspection.ts';
 
 test('all static inspector targets point to real component files', () => {
   const files = readdirSync('src', { recursive: true }).filter(path => path.endsWith('.astro'));
@@ -56,4 +56,22 @@ test('mobile grid gaps use resolved track widths and visible rows', () => {
   const summary = { left: 0, right: 324, top: 50, bottom: 75 };
   assert.deepEqual(layoutGaps(style, [icon, name, summary], 324), { columnGap: 8, rowGap: 10 });
   assert.deepEqual(layoutGaps(style, [summary], 324), { columnGap: 0, rowGap: 0 });
+});
+
+test('inspector replaces a hidden bookmark with a visible target outside the toolbar', () => {
+  const box = (top, bottom, hidden = false) => ({
+    hidden, getBoundingClientRect: () => ({ top, bottom, left: 20, right: 300 }),
+  });
+  const toolbar = { top: 580, bottom: 700, left: 12, right: 308 };
+  const bookmark = box(180, 224, true);
+  const clipped = box(-280, 12);
+  const covered = box(570, 700);
+  const row = box(330, 446);
+  const footer = box(500, 558);
+  assert.equal(preferredBox([bookmark, clipped, covered, row], toolbar, 720), row);
+  assert.equal(preferredBox([clipped, covered, footer], toolbar, 720), footer);
+  assert.equal(preferredBox([bookmark], toolbar, 720), undefined);
+  assert.equal(preferredBox([box(-100, 0), box(590, 650), box(750, 800)], toolbar, 720), undefined);
+  const sidebar = { top: 76, bottom: 450, left: 360, right: 540 };
+  assert.equal(preferredBox([bookmark, row, footer], sidebar, 720), row);
 });
