@@ -58,25 +58,50 @@ export function observeReadingScroll(view: Window, onScroll: () => void, flush: 
   if (!inspector || inspector.hidden) listen();
   if (!inspector) return;
 
-  let frame: number | undefined;
+  let cancelWait: (() => void) | undefined;
   inspector.addEventListener('beforeinspect', () => {
-    if (frame !== undefined) view.cancelAnimationFrame(frame);
+    cancelWait?.();
     view.removeEventListener('scroll', onScroll);
     flush();
   });
   inspector.addEventListener('afterinspect', () => {
-    // The toolbar's extra scroll space disappears on close. Ignore the
-    // browser's adjustments until two consecutive frames agree.
+    // Stop Tab's smooth scroll before it can override the reader's first swipe.
+    view.scrollTo({ top: view.scrollY, behavior: 'instant' });
+    // Ignore toolbar layout adjustments until two frames agree or the reader takes over.
+    const inputs = new AbortController();
+    const options = { passive: true, signal: inputs.signal };
     let lastY: number | undefined;
+    let frame = view.requestAnimationFrame(settle);
+    cancelWait = () => {
+      view.cancelAnimationFrame(frame);
+      inputs.abort();
+      cancelWait = undefined;
+    };
+    function resume() {
+      cancelWait?.();
+      listen();
+    }
     function settle() {
       const y = view.scrollY;
-      if (lastY === y) {
-        frame = undefined;
-        return listen();
-      }
+      if (lastY === y) return resume();
       lastY = y;
       frame = view.requestAnimationFrame(settle);
     }
-    frame = view.requestAnimationFrame(settle);
+
+    // Only a subsequent scroll should mark progress as pending.
+    view.addEventListener('keydown', event => {
+      if (event.defaultPrevented || event.isComposing || event.ctrlKey || event.metaKey || event.altKey) return;
+      if (!['PageUp', 'PageDown', 'ArrowUp', 'ArrowDown', 'Home', 'End', ' '].includes(event.key)) return;
+      const active = view.document.activeElement;
+      if (active?.closest('input, textarea, select, [contenteditable]')) return;
+      if (event.key === ' ' && active?.closest('button')) return;
+      resume();
+    }, options);
+    view.addEventListener('wheel', event => {
+      if (!event.defaultPrevented && !event.ctrlKey && event.deltaY) resume();
+    }, options);
+    view.addEventListener('touchmove', event => {
+      if (!event.defaultPrevented && event.touches.length === 1) resume();
+    }, options);
   });
 }
