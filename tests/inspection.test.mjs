@@ -71,6 +71,7 @@ test('inspector replaces a hidden bookmark with a visible target outside the too
   assert.equal(preferredBox([bookmark, clipped, covered, row], toolbar, 720), row);
   assert.equal(preferredBox([clipped, covered, footer], toolbar, 720), footer);
   assert.equal(preferredBox([bookmark], toolbar, 720), undefined);
+  assert.equal(preferredBox([box(0, 150, 'until-found'), row], toolbar, 720), row);
   assert.equal(preferredBox([box(-100, 0), box(590, 650), box(750, 800)], toolbar, 720), undefined);
   const sidebar = { top: 76, bottom: 450, left: 360, right: 540 };
   assert.equal(preferredBox([bookmark, row, footer], sidebar, 720), row);

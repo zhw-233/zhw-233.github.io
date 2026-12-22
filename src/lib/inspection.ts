@@ -29,7 +29,7 @@ type Bounds = Pick<DOMRect, 'left' | 'right' | 'top' | 'bottom'>;
 
 // Prefer a substantial visible section over a navigation bar or a sliver at
 // the viewport edge. The desktop side panel need not obscure the page at all.
-export function preferredBox<T extends { hidden: boolean; getBoundingClientRect(): Bounds }>(
+export function preferredBox<T extends { hidden: HTMLElement['hidden']; getBoundingClientRect(): Bounds }>(
   boxes: Iterable<T>, panel: Bounds, viewportHeight: number,
 ) {
   let best: T | undefined;
