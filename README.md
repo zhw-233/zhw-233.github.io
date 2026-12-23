@@ -140,7 +140,9 @@ status: 开发中
 <details>
 <summary>构建没过，或者要重新部署</summary>
 
-先跑 `npm test` 检查标题锚点，再跑 `npm run build`。[检查脚本](scripts/check-site.mjs)会检查站内链接、锚点、分享图、下载文件、空白或重复的页面 ID 和重复的评论 ID。构建目录里有隐藏文件、符号链接，或 `public/` 里有未被公开页面引用的文件时，检查会阻止部署。只由 CSS 引用的素材可以放在 `src/` 下让 Astro 打包。确认要单独公开的文件可以列在检查脚本的 `standaloneFiles` 里。
+先跑 `npm test`，再跑 `npm run build`。[检查脚本](scripts/check-site.mjs)会检查站内链接、锚点、分享图、下载文件、空白或重复的页面 ID 和重复的评论 ID。启用 Giscus 的页面还会检查浅色和深色主题的样式文件。
+
+构建目录里有隐藏文件、符号链接，或 `public/` 里有未被公开页面引用的文件时，检查会阻止部署。只由 CSS 引用的素材可以放在 `src/` 下让 Astro 打包。确认要单独公开的文件可以列在检查脚本的 `standaloneFiles` 里。
 
 [发布流程](.github/workflows/pages.yml)从 GitHub Pages 读取 `SITE_URL` 和 `BASE_PATH`。仓库的 **Settings → Pages → Source** 选 **GitHub Actions**。推送到 `main` 后，检查通过就会发布 `dist/`。手动重跑可以去 **Actions → Portfolio Pages → Run workflow** 选 `main`。
 
@@ -151,6 +153,8 @@ BASE_PATH=/preview/ npm run build
 BASE_PATH=/preview/ npm run preview
 ```
 
-[Astro 配置](astro.config.mjs)里有站内链接和内容安全策略。`repo` 只收 HTTP 或 HTTPS 网址，正文还可以用 `mailto:` 和 `tel:`。升级 SVGO 后，用 `npm ls css-what` 和 `npm audit` 确认依赖版本，再决定要不要删掉 [package.json](package.json) 里对 `css-what` 的覆盖。
+[Astro 配置](astro.config.mjs)里有站内链接和内容安全策略。`repo` 只收 HTTP 或 HTTPS 网址，正文还可以用 `mailto:` 和 `tel:`。[初始配色脚本](src/lib/initial-theme.js)由 Astro 加到页面头部，生成脚本哈希。构建时会检查内容安全策略是否排在脚本前面。
+
+[package.json](package.json) 里给 `svgo@4.1.0` 单独指定了 `css-select` 和 `css-what` 的版本，让构建用上修复过的 `domutils` 和 `css-what`。升级 SVGO 后，用 `npm ls svgo css-select domutils css-what` 和 `npm audit` 确认上游已经包含修复，再删掉对应的覆盖。
 
 </details>

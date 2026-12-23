@@ -26,9 +26,14 @@ for (const item of readdirSync(dist, { recursive: true, withFileTypes: true })) 
   const ids = new Set();
   const links = new Set();
   const images = new Map();
+  let hasCsp = false;
   const html = readFileSync(join(dist, file), 'utf8');
   for (const { tagName, properties } of htmlElements(html)) {
     const { id, href, src, property, content, dataCommentTerm: term } = properties;
+    if (tagName === 'meta' && properties.httpEquiv?.includes('content-security-policy') && content?.trim()) {
+      hasCsp = true;
+    }
+    if (tagName === 'script' && !hasCsp) errors.push(`${file} 在内容安全策略生效前加载了脚本。`);
     if (id !== undefined) {
       if (!id.trim()) errors.push(`${file} 存在空白 ID（<${tagName}>）。`);
       else if (ids.has(id)) errors.push(`${file} 存在重复 ID「${id}」。`);
@@ -36,6 +41,16 @@ for (const item of readdirSync(dist, { recursive: true, withFileTypes: true })) 
     }
     if (href) links.add(href);
     if (src) links.add(src);
+    // Giscus loads these stylesheets on demand, without a <link> in the page.
+    if (id === 'comments' && properties.className?.includes('giscus')) {
+      const { dataLightTheme, dataDarkTheme } = properties;
+      if (!dataLightTheme?.trim() || !dataDarkTheme?.trim()) {
+        errors.push(`${file} 的 Giscus 评论区缺少浅色或深色主题地址。`);
+      } else {
+        links.add(dataLightTheme);
+        links.add(dataDarkTheme);
+      }
+    }
     const key = property || properties.name;
     if (tagName === 'meta' && (key === 'og:image' || key === 'twitter:image') && content) {
       images.set(key, content);

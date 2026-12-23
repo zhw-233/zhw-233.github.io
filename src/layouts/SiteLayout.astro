@@ -55,18 +55,6 @@ const shareImage = image && (Astro.site ? new URL(sitePath(image.path), Astro.si
       <meta name="twitter:image:alt" content={image.alt} />
     </>}
     <link rel="icon" type="image/png" sizes="128x128" href={sitePath(site.avatar)} />
-    <script is:inline>
-      const root = document.documentElement;
-      const previewNight = new URLSearchParams(location.search).get('night') === '1';
-      if (root.hasAttribute('data-home') && (previewNight || new Date().getHours() < 5)) {
-        root.dataset.night = '';
-      }
-      try {
-        const saved = localStorage.getItem('zhw-theme');
-        if (saved === 'dark' || saved === 'light') root.dataset.theme = saved;
-      } catch { /* 系统外观仍然可用。 */ }
-      if (previewNight && root.hasAttribute('data-home')) delete root.dataset.theme;
-    </script>
   </head>
   <body id="top">
     <a href="#main" class="skip-link">跳到正文</a>
