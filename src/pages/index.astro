@@ -21,7 +21,7 @@ const { illustration } = site;
           {site.name}
           <svg viewBox="0 0 127 11" fill="none" stroke="currentColor" stroke-width="2.1"
             stroke-linecap="round" preserveAspectRatio="none" aria-hidden="true">
-            <path d="M2 7Q43 0 123 4Q89 4 34 9" />
+            <path pathLength="1" d="M2 7Q43 0 123 4Q89 4 34 9" />
           </svg>
         </span>
       </h1>
@@ -115,6 +115,8 @@ const { illustration } = site;
   .bookmark small { font: .85rem var(--mono); }
   .bookmark:hover span { text-decoration: underline; }
   @media (prefers-reduced-motion: no-preference) {
+    .name path { stroke-dasharray: 1; animation: sign .53s cubic-bezier(.35, 0, .28, 1); }
+    @keyframes sign { from { stroke-dashoffset: 1; } }
     .desk svg { transition: color .32s; }
     .doze { animation: drift 5s ease-in-out infinite; }
     @keyframes drift { 50% { transform: translate(-8px, -25px); opacity: .55; } }

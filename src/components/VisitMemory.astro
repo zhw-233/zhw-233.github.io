@@ -70,9 +70,12 @@ for (const { collection, id, data, body } of groups.flat()) {
     }
     function refresh() {
       try {
-        const visit = visitPage(catalog, path, Date.now(), read());
+        const saved = read();
+        const visit = visitPage(catalog, path, Date.now(), saved);
         write(visit);
         paint(visit);
+        // 同一次来访中，刷新或站内跳转不会再播猫爪动画。
+        document.documentElement.toggleAttribute('data-returning', !!saved && visit.previous === saved.last);
       } catch { /* 存储不可用时不显示来访记录。 */ }
     }
     refresh();
