@@ -43,6 +43,8 @@ npm run new:project -- my-tool
 
 和 AI 一起改小站时，先看 [协作约定](AGENTS.md)。遇到 Bug，先查 [Bug 记录](docs/bugs.md)，有同样的问题就接着记。修好后把原因、改动和验证结果补上，下次可以照着复查。
 
+查依赖更新用 `npm outdated`，连同间接依赖一起看就加上 `--all`。小站在 [package.json](package.json) 里写的是固定版本，所以 `Current` 和 `Wanted` 一样时，也可以看看 `Latest`。锁文件有变化就重新跑 `npm ci`，再依次跑 `npm audit`、`npm test` 和 `npm run build`。
+
 ## 备忘
 
 <details>
@@ -55,7 +57,7 @@ npm run new:project -- my-tool
 ```yaml
 order: 1
 icon: chart
-homeSummary: 用 C++20 回放历史行情，一笔笔拼回当时的订单簿。
+homeSummary: 用 C++20 回放历史行情。
 status: 开发中
 ```
 
