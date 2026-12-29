@@ -26,9 +26,8 @@ const sizes = comparisonSizes(comparison);
   .comparison { margin: 22px 0; display: grid; grid-template-columns: 1fr auto; gap: 7px 12px; align-items: baseline; }
   .crop { grid-column: 1 / -1; aspect-ratio: 3.45; overflow: hidden; background: var(--soft); }
   .crop img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 44%; transform: scale(1.6); transform-origin: 50% 43%; }
-  .compressed { display: none; }
+  .comparison:has(input[value="original"]:checked) .compressed,
   .comparison:has(input[value="compressed"]:checked) .original { display: none; }
-  .comparison:has(input[value="compressed"]:checked) .compressed { display: block; }
   fieldset { display: flex; gap: 18px; align-items: center; min-width: 0; margin: 0; padding: 0; border: 0; }
   label { position: relative; padding-block: 3px; color: var(--muted); font-size: .875rem; cursor: pointer; }
   label:has(:checked) { color: var(--accent); text-decoration: underline; text-underline-offset: 4px; }
@@ -36,5 +35,5 @@ const sizes = comparisonSizes(comparison);
   input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
   figcaption a { color: var(--muted); font: .8125rem var(--mono); text-decoration: none; }
   @media (max-width: 480px) { .crop { aspect-ratio: 2; } }
-  @media (pointer: coarse) { label, figcaption a { min-height: 44px; display: inline-flex; align-items: center; } figcaption .compressed { display: none; } }
+  @media (pointer: coarse) { label, figcaption a { min-height: 44px; display: inline-flex; align-items: center; } }
 </style>
