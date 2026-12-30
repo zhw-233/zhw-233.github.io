@@ -22,6 +22,33 @@ YYYY-MM-DD · 待复现
 
 BUG-001 至 BUG-003 按原修复提交日期补录。2026-12-24 在 Node.js 24 下用对应的回归用例分别测试了修复前后的模块，旧实现均失败，修复后均通过。
 
+### BUG-010 评论区超时重试存在竞态且加载时丢失键盘焦点
+
+2026-12-30 · 已验证
+
+- **复现** 在评论区用键盘激活「加载评论」后，按钮立即隐藏导致焦点落回页面顶部；首次加载脚本超时后点「重试」，旧脚本迟到可能注入重复 `iframe`；已有 `iframe` 报错后点「重试」，旧文档卸载前发出的 `resizeHeight` 可能提前隐藏提示区；按生产域名构建后在本地预览时评论区下方留白无提示。
+- **原因** [评论组件](../src/components/Comments.astro) 未给每次加载尝试编号或替换失效的 `iframe`，未清理迟到的重复 `iframe`，加载态直接隐藏按钮破坏键盘焦点，且域名不匹配时未展示任何说明。
+- **修复** 抽出 [评论控制器](../src/lib/comments.ts) 由 [评论组件](../src/components/Comments.astro) 调用：每次尝试分配递增编号；加载态保留按钮并设 `aria-disabled="true"` 与 `aria-busy="true"` 防止丢焦，加载成功后若焦点仍在按钮上则温和移至评论区；在途脚本尚未完成时重试仅顺延等待避免双脚本竞争，超时后若迟到加载成功也能正常恢复；脚本已完成后重试通过重新挂载 `client.js` 让 Giscus 自行创建并绑定带最新主题的新 `iframe`，立即隔离旧 `iframe` 消息；本地预览域名与线上配置不一致时展示明确提示。
+- **验证** 单元测试 `node --test tests/comments.test.mjs` 通过（模拟真实 `giscus/client.ts` 替换行为，覆盖域名不匹配、加载焦态、在途脚本超时重试、超时后迟到成功恢复、错误后重挂载新主题与旧 `iframe` 来源隔离）；`npm test`、根路径与 `/preview/` 构建均通过。真实线上 Giscus OAuth 登录与弱网真机重试尚未实测。
+
+### BUG-009 夜景预览 `?night=1` 在页面缓存恢复或跨标签同步后失去深色效果
+
+2026-12-30 · 已验证
+
+- **复现** 浏览器本地保存浅色偏好（`zhw-theme=light`）后访问 `/?night=1`，首次加载为深色夜景；点击站内链接离开再通过浏览器后退（bfcache）返回，或另一标签页触发 `storage` 事件后，页面被切回浅色主题。
+- **原因** [主题切换组件](../src/components/ThemeToggle.astro) 的 `restoreTheme()` 未识别首页的 `?night=1` 预览状态，直接按本地存储重新写回 `data-theme="light"`，覆盖了 [初始主题脚本](../src/lib/initial-theme.js) 删除 `data-theme` 的预览逻辑。
+- **修复** 新增 [主题状态辅助](../src/lib/theme.ts) 并在 [主题切换组件](../src/components/ThemeToggle.astro) 中接入：在首页 `?night=1` 预览期间，只要访客未在本页手动点击切换按钮，`restoreTheme()` 保持清除 `data-theme` 以维持深色夜景预览。
+- **验证** 单元测试 `node --test tests/theme.test.mjs` 通过（覆盖预览保活、手动切换后尊重选择与普通页面恢复）；`npm test` 与双路径构建通过。真实浏览器 bfcache 往返尚未实机复查。
+
+### BUG-008 旧页面缓存恢复会清除新文章书签，且书签恢复与宽屏短文存在边界缺陷
+
+2026-12-30 · 已验证
+
+- **复现** 站点发布新文章后，读者在新文章保存书签再后退到 bfcache 缓存中的旧首页，新文章的已读记录和书签被永久删除；点击「接着读」或 `?resume=1` 跳转后，隐藏的按钮在 250ms 后因滚动取整重算进度再次弹出；在宽屏打开原先窄屏留下的短文书签（正文高度小于视口）无法清除；直接访问 `/.../index.html` 路径无法匹配目录，异常 `%` 编码会中断脚本。
+- **原因** [来访记忆组件](../src/components/VisitMemory.astro) 与 [来访逻辑](../src/lib/visits.ts) 未记录目录构建时间戳，旧页面用旧目录写回全量状态；`paint()` 未判断当前页是否已恢复且未守卫 `Object.hasOwn(catalog, mark.path)`；`continueReading()` 的程序滚动触发了 `savePosition()`；`distance <= 0` 时直接返回，未检查正文底边是否已进入视口；路径标准化未去 `/index.html` 且 `decodeURI()` 未加异常保护。
+- **修复** 新增构建期单例 [站点目录](../src/lib/site-catalog.ts) 为同一次构建的所有页面提供统一 `catalog` 与 `builtAt`，[布局](../src/layouts/SiteLayout.astro) 向 [来访记忆组件](../src/components/VisitMemory.astro) 传入 `pagePath` 并在客户端统一经 `normalizeVisitPath()` 解码与标准化；在 [来访逻辑](../src/lib/visits.ts) 中新增 `catalogTime`（旧目录完全只读保留 `saved.seen` 与书签，不再重新加入已下架页面）、`readingProgress()`（正文底边进入视口即判读完并清理该篇旧书签），为 `observeReadingScroll()` 暴露 `isActive()` 状态并在 `readVisit()` 校验损坏的可选字段；[来访记忆组件](../src/components/VisitMemory.astro) 恢复前清理待保存滚动定时器、按 `resumedRevision` 仅抑制同版本按钮闪现（保留其他标签页的新书签提示）、支持 `load` 前手动滚动或进入透视永久取消自动跳转、短文部分在首屏下时滚到正文起点，并要求 `clearIfFinished()` 遵守页面可见性、窗口焦点（`resize` 时）与 `scrollTracker.isActive()`。
+- **验证** 单元测试 `node --test tests/visits.test.mjs` 修复前失败，修复后全部通过（含旧目录不重加已下架页面、`observeReadingScroll().isActive()` 透视稳定期状态、编码路径与短文清理测试）；`npm test`、根路径与 `/preview/` 构建均通过。遗留事项：`builtAt` 依赖构建机时钟单调递增（回滚或时钟倒退需留意）；真实浏览器多标签、bfcache 与宽窄屏切换尚未实机复查。
+
 ### BUG-004 触屏上切到「压缩后」时，文件大小链接向下跳
 
 2026-12-29 · 已验证

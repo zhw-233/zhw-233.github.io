@@ -81,6 +81,6 @@ const shareImage = image && (Astro.site ? new URL(sitePath(image.path), Astro.si
       <a href={site.github}>GitHub <Icon name="external" size={13} /></a>
     </footer>
     <PageInspector />
-    {!notFound && <VisitMemory />}
+    {!notFound && <VisitMemory {pagePath} />}
   </body>
 </html>

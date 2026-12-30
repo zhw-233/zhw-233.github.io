@@ -1,6 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { observeReadingScroll, readVisit, recordProgress, visitPage } from '../src/lib/visits.ts';
+import {
+  normalizeVisitPath,
+  observeReadingScroll,
+  readingProgress,
+  readVisit,
+  recordProgress,
+  visitPage,
+} from '../src/lib/visits.ts';
 
 const catalog = {
   '/blog/a/': { version: 'a1', title: '文章' },
@@ -105,9 +112,9 @@ function reader(inspecting = false) {
     view.scrollY = y;
     view.dispatchEvent(new Event('scroll'));
   }
-  observeReadingScroll(view, () => { pending = view.scrollY; }, flush);
+  const tracker = observeReadingScroll(view, () => { pending = view.scrollY; }, flush);
   return {
-    saves, flush, scroll,
+    saves, flush, scroll, tracker,
     input(type, props = {}) {
       view.dispatchEvent(Object.assign(new Event(type), props));
     },
@@ -217,4 +224,91 @@ test('unrelated input and a rapid reopen cannot turn automatic scrolling into pr
   page.scroll(650);
   page.flush();
   assert.deepEqual(page.saves, [650]);
+});
+
+test('a stale cached catalog cannot delete newer seen entries or bookmarks on bfcache restore', () => {
+  const newerCatalog = {
+    ...catalog,
+    '/blog/a/': { version: 'a2', title: '文章（新版）' },
+    '/blog/new/': { version: 'n1', title: '新文章' },
+  };
+  const onNewHome = visitPage(newerCatalog, '/blog/new/', 2000, first, 2000);
+  const bookmarked = recordProgress(onNewHome, '/blog/new/', 'n1', .71, onNewHome.bookmarkRevision);
+  // Restoring an older cached home page (catalogTime = 1000 < 2000) must preserve newer data.
+  const restored = visitPage(catalog, '/', 2500, bookmarked, 1000);
+  assert.deepEqual(restored.bookmark, { path: '/blog/new/', progress: .71 });
+  assert.equal(restored.seen['/blog/new/'], 'n1');
+  assert.equal(restored.catalogTime, 2000);
+
+  // Restoring an older cached detail page for /blog/a/ must not downgrade its newer seen version.
+  const readNewA = visitPage(newerCatalog, '/blog/a/', 2600, bookmarked, 2000);
+  const staleA = visitPage(catalog, '/blog/a/', 2700, readNewA, 1000);
+  assert.equal(staleA.seen['/blog/a/'], 'a2');
+
+  // Restoring an older cached page for an article deleted in the newer catalog must not re-add it to seen.
+  const removedCatalog = { '/blog/new/': { version: 'n1', title: '新文章' } };
+  const afterRemoval = visitPage(removedCatalog, '/', 3000, bookmarked, 3000);
+  assert.equal(afterRemoval.seen['/blog/a/'], undefined);
+  const staleRemoved = visitPage(catalog, '/blog/a/', 3100, afterRemoval, 1000);
+  assert.equal(staleRemoved.seen['/blog/a/'], undefined);
+  assert.equal(recordProgress(staleRemoved, '/blog/a/', 'a1', .5, staleRemoved.bookmarkRevision), undefined);
+});
+
+test('observeReadingScroll exposes inactive state while inspecting and settling after exit', () => {
+  const page = reader();
+  assert.equal(page.tracker.isActive(), true);
+  page.open();
+  assert.equal(page.tracker.isActive(), false);
+  page.close();
+  assert.equal(page.tracker.isActive(), false);
+  page.tick();
+  assert.equal(page.tracker.isActive(), false);
+  page.tick();
+  assert.equal(page.tracker.isActive(), true);
+});
+
+test('normalizeVisitPath handles index.html suffixes, encoded segments and malformed escapes', () => {
+  assert.equal(normalizeVisitPath('/blog/a'), '/blog/a/');
+  assert.equal(normalizeVisitPath('/blog/a/'), '/blog/a/');
+  assert.equal(normalizeVisitPath('/blog/a/index.html'), '/blog/a/');
+  assert.equal(normalizeVisitPath('/preview/blog/a/index.html'), '/preview/blog/a/');
+  assert.equal(normalizeVisitPath('/index.html'), '/');
+  assert.equal(normalizeVisitPath('/blog/%E4%B8%AD%E6%96%87/'), '/blog/中文/');
+  assert.equal(normalizeVisitPath('/blog/%ZZ'), '/blog/%ZZ/');
+});
+
+test('readingProgress clears bookmarks when an article fits inside a wider viewport', () => {
+  // Short article completely visible inside viewport -> finished (1).
+  assert.equal(readingProgress({ top: 180, bottom: 620, height: 440 }, 800), 1);
+  // Short article still partly below fold -> not finished yet.
+  assert.equal(readingProgress({ top: 450, bottom: 890, height: 440 }, 800), undefined);
+  // Hidden / unmeasured element must never falsely finish.
+  assert.equal(readingProgress({ top: 0, bottom: 0, height: 0 }, 800), undefined);
+  // Normal long article mid-read & top.
+  assert.equal(readingProgress({ top: 100, bottom: 2100, height: 2000 }, 800), undefined);
+  assert.equal(readingProgress({ top: -600, bottom: 1400, height: 2000 }, 800), 0.5);
+  assert.equal(readingProgress({ top: -1200, bottom: 800, height: 2000 }, 800), 1);
+
+  const bookmarked = recordProgress(first, '/blog/a/', 'a1', .42, 0);
+  const cleared = recordProgress(bookmarked, '/blog/a/', 'a1', 1, bookmarked.bookmarkRevision);
+  assert.equal(cleared.bookmark, undefined);
+  assert.equal(cleared.bookmarkRevision, bookmarked.bookmarkRevision + 1);
+});
+
+test('readVisit sanitizes corrupted optional fields while keeping valid visit history', () => {
+  const sanitized = readVisit(JSON.stringify({
+    last: 1000,
+    previous: 'bad',
+    seen: { '/blog/a/': 'a1' },
+    bookmark: { path: 123, progress: 2 },
+    bookmarkRevision: -5,
+    catalogTime: -1,
+  }));
+  assert.deepEqual(sanitized, {
+    last: 1000,
+    previous: undefined,
+    seen: { '/blog/a/': 'a1' },
+    bookmark: undefined,
+    bookmarkRevision: 0,
+  });
 });

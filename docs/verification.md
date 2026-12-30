@@ -32,7 +32,9 @@ npm audit
 | [last-edit-date.test.mjs](../tests/last-edit-date.test.mjs) | Git 内容修改、改名与纯权限变化的日期判定 | `src/lib/last-edit-date.ts`、`src/lib/entries.ts` |
 | [heading-ids.test.mjs](../tests/heading-ids.test.mjs) | 标题锚点去重、保留 ID 避让、脚注与原生 HTML ID | `scripts/heading-ids.mjs`、`scripts/html-elements.mjs` |
 | [check-site.test.mjs](../tests/check-site.test.mjs) | 链接、锚点、Giscus 主题、CSP 顺序、公开附件与分享图检查 | `scripts/check-site.mjs`、`astro.config.mjs` |
-| [visits.test.mjs](../tests/visits.test.mjs) | 来访基准、书签版本并发保护、透视退出后滚动恢复 | `src/lib/visits.ts`、`src/components/VisitMemory.astro` |
+| [visits.test.mjs](../tests/visits.test.mjs) | 来访基准、旧目录保活、路径规范化、宽屏短文清书签、书签版本与透视滚动 | `src/lib/visits.ts`、`src/lib/site-catalog.ts`、`src/components/VisitMemory.astro` |
+| [theme.test.mjs](../tests/theme.test.mjs) | `?night=1` 预览保活、手动覆盖与跨标签/缓存恢复主题逻辑 | `src/lib/theme.ts`、`src/components/ThemeToggle.astro` |
+| [comments.test.mjs](../tests/comments.test.mjs) | 评论区域名不匹配提示、加载焦态、超时重试、重复 `iframe` 清理与旧 `iframe` 隔离 | `src/lib/comments.ts`、`src/components/Comments.astro` |
 | [inspection.test.mjs](../tests/inspection.test.mjs) | 源码路径校验、色板与间距计算、目标优选、静态 `data-source` 存在性 | `src/lib/inspection.ts`、`src/components/PageInspector.astro` |
 | [compression-demo.test.mjs](../tests/compression-demo.test.mjs) | 图片对照的显示隐藏规则与触屏 44px 居中样式 | `src/components/CompressionDemo.astro` |
 
