@@ -41,7 +41,7 @@ npm run new:project -- my-tool
 
 ## 日常维护
 
-和 AI 一起改小站时，先看 [协作约定](AGENTS.md)。遇到 Bug，先查 [Bug 记录](docs/bugs.md)，有同样的问题就接着记。修好后把原因、改动和验证结果补上，下次可以照着复查。
+和 AI 一起改小站时，先看 [协作约定](AGENTS.md)，需要了解模块联动和验证方法时再看 [架构说明](docs/architecture.md) 和 [验证手册](docs/verification.md)。遇到 Bug，先查 [Bug 记录](docs/bugs.md)，有同样的问题就接着记。修好后把原因、改动和验证结果补上，下次可以照着复查。
 
 查依赖更新用 `npm outdated`，连同间接依赖一起看就加上 `--all`。小站在 [package.json](package.json) 里写的是固定版本，所以 `Current` 和 `Wanted` 一样时，也可以看看 `Latest`。锁文件有变化就重新跑 `npm ci`，再依次跑 `npm audit`、`npm test` 和 `npm run build`。
 
