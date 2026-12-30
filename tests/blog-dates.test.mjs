@@ -35,3 +35,8 @@ test('invalid unquoted TOML dates never roll into the following month', () => {
   assert.throws(() => sourceDates('+++\ndate = 2025-02-29\n+++\n'));
   assert.throws(() => sourceDates('+++\ndate = 2026-01-01\nupdated = 2026-02-30\n+++\n'));
 });
+
+test('empty or comment-only YAML frontmatter returns empty dates instead of throwing', () => {
+  assert.deepEqual(sourceDates('---\n---\n正文'), { date: undefined, updated: undefined });
+  assert.deepEqual(sourceDates('---\n# only comment\n---\n'), { date: undefined, updated: undefined });
+});

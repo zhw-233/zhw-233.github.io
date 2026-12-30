@@ -28,7 +28,8 @@ npm audit
 
 | 测试文件 | 主要保护内容 | 修改这些模块时先跑 |
 | --- | --- | --- |
-| [blog-dates.test.mjs](../tests/blog-dates.test.mjs) | YAML / TOML 原始日历日期保留与非法日期拦截 | `src/lib/blog-loader.ts`、`src/content.config.ts` |
+| [blog-dates.test.mjs](../tests/blog-dates.test.mjs) | YAML / TOML 原始日历日期保留、空 YAML 兜底与非法日期拦截 | `src/lib/blog-loader.ts`、`src/content.config.ts` |
+| [content-rules.test.mjs](../tests/content-rules.test.mjs) | 内容 ID 冲突、可见文本与 Sharp 分享图兜底、媒体路径边界、目录过滤与 `srcset` 重写 | `src/lib/content-rules.ts`、`src/lib/project-media.ts`、`src/lib/share-image.ts`、`src/layouts/EntryLayout.astro`、`astro.config.mjs` |
 | [last-edit-date.test.mjs](../tests/last-edit-date.test.mjs) | Git 内容修改、改名与纯权限变化的日期判定 | `src/lib/last-edit-date.ts`、`src/lib/entries.ts` |
 | [heading-ids.test.mjs](../tests/heading-ids.test.mjs) | 标题锚点去重、保留 ID 避让、脚注与原生 HTML ID | `scripts/heading-ids.mjs`、`scripts/html-elements.mjs` |
 | [check-site.test.mjs](../tests/check-site.test.mjs) | 链接、锚点、Giscus 主题、CSP 顺序、公开附件与分享图检查 | `scripts/check-site.mjs`、`astro.config.mjs` |

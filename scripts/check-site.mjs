@@ -1,6 +1,6 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { join, relative, resolve, sep } from 'node:path';
-import { htmlElements } from './html-elements.mjs';
+import { htmlElements, parseSrcset } from './html-elements.mjs';
 
 const dist = resolve('dist');
 const origin = new URL(process.env.SITE_URL || 'https://preview.invalid').origin;
@@ -9,10 +9,24 @@ const mount = base === '/' ? '/' : base + '/';
 const files = new Set();
 const pages = new Map();
 const linkedFiles = new Set();
+const expectedShareImages = new Set();
 const publicRoot = resolve('public');
+const publicFiles = new Set();
+const publicSymlinks = new Set();
 const standaloneFiles = new Set(['licenses/Geist-OFL.txt', 'robots.txt', 'CNAME']);
 const commentPages = new Map();
 const errors = [];
+
+const HREF_TAGS = new Set(['a', 'area', 'link', 'use', 'image']);
+const SRC_TAGS = new Set(['img', 'script', 'source', 'video', 'audio', 'track', 'iframe', 'embed', 'input']);
+const SRCSET_TAGS = new Set(['img', 'source']);
+
+for (const item of readdirSync(publicRoot, { recursive: true, withFileTypes: true })) {
+  if (item.isDirectory()) continue;
+  const file = relative(publicRoot, join(item.parentPath, item.name)).split(sep).join('/');
+  publicFiles.add(file);
+  if (item.isSymbolicLink()) publicSymlinks.add(file);
+}
 
 for (const item of readdirSync(dist, { recursive: true, withFileTypes: true })) {
   const file = relative(dist, join(item.parentPath, item.name)).split(sep).join('/');
@@ -28,10 +42,16 @@ for (const item of readdirSync(dist, { recursive: true, withFileTypes: true })) 
   const images = new Map();
   let hasCsp = false;
   const html = readFileSync(join(dist, file), 'utf8');
-  for (const { tagName, properties } of htmlElements(html)) {
-    const { id, href, src, property, content, dataCommentTerm: term } = properties;
-    if (tagName === 'meta' && properties.httpEquiv?.includes('content-security-policy') && content?.trim()) {
-      hasCsp = true;
+  for (const { tagName, properties, inHead } of htmlElements(html)) {
+    const { id, href, src, poster, srcSet, property, content, dataCommentTerm: term } = properties;
+    const isCsp = tagName === 'meta' &&
+      Array.isArray(properties.httpEquiv) &&
+      properties.httpEquiv.length === 1 &&
+      properties.httpEquiv[0].toLowerCase() === 'content-security-policy' &&
+      content?.trim();
+    if (isCsp) {
+      if (inHead) hasCsp = true;
+      else errors.push(`${file} 的内容安全策略必须直接位于 <head> 中。`);
     }
     if (tagName === 'script' && !hasCsp) errors.push(`${file} 在内容安全策略生效前加载了脚本。`);
     if (id !== undefined) {
@@ -39,8 +59,17 @@ for (const item of readdirSync(dist, { recursive: true, withFileTypes: true })) 
       else if (ids.has(id)) errors.push(`${file} 存在重复 ID「${id}」。`);
       ids.add(id);
     }
-    if (href) links.add(href);
-    if (src) links.add(src);
+    if (href && HREF_TAGS.has(tagName)) links.add(href);
+    if (src && SRC_TAGS.has(tagName) && (tagName !== 'input' || String(properties.type ?? '').toLowerCase() === 'image')) {
+      links.add(src);
+    }
+    if (poster && tagName === 'video') links.add(poster);
+    if (srcSet && SRCSET_TAGS.has(tagName)) {
+      for (const { url, descriptor, valid } of parseSrcset(srcSet)) {
+        if (!valid) errors.push(`${file} 的 <${tagName}> srcset 描述符无效「${descriptor}」。`);
+        else links.add(url);
+      }
+    }
     // Giscus loads these stylesheets on demand, without a <link> in the page.
     if (id === 'comments' && properties.className?.includes('giscus')) {
       const { dataLightTheme, dataDarkTheme } = properties;
@@ -63,14 +92,25 @@ for (const item of readdirSync(dist, { recursive: true, withFileTypes: true })) 
     }
   }
   const entry = file.match(/^((?:blog|projects)\/.+)\/index\.html$/);
-  if (entry) {
-    const path = mount + 'share/' + entry[1] + '.png';
+  if (entry && !publicFiles.has(file)) {
+    const shareFile = 'share/' + entry[1] + '.png';
+    expectedShareImages.add(shareFile);
+    const path = mount + shareFile;
     const expected = process.env.SITE_URL ? new URL(path, origin).href : path;
     if (images.get('og:image') !== expected || images.get('twitter:image') !== expected) {
       errors.push(`${file} 的分享图应指向 ${expected}`);
     }
   }
   pages.set(file, { ids, links });
+}
+
+const checkedPages = new Set();
+const queue = [];
+
+function enqueuePage(file) {
+  if (!pages.has(file) || checkedPages.has(file)) return;
+  checkedPages.add(file);
+  queue.push(file);
 }
 
 function checkLink(link, from) {
@@ -87,6 +127,7 @@ function checkLink(link, from) {
   const file = files.has(path) ? path : (path ? path.replace(/\/?$/, '/') : '') + 'index.html';
   if (!files.has(file)) throw new Error('找不到目标文件');
   linkedFiles.add(file);
+  enqueuePage(file);
   const fragment = url.hash.slice(1).split(':~:')[0];
   const ids = pages.get(file)?.ids;
   // Footnotes may use percent-encoded IDs; regular Chinese headings use plain text.
@@ -95,9 +136,14 @@ function checkLink(link, from) {
   }
 }
 
-for (const [file, { links }] of pages) {
+// Only Astro-generated pages and explicit standalone files can establish public references.
+for (const file of pages.keys()) {
+  if (!publicFiles.has(file) || standaloneFiles.has(file)) enqueuePage(file);
+}
+while (queue.length > 0) {
+  const file = queue.shift();
   const from = new URL(mount + file.replace(/(^|\/)index\.html$/, '$1'), origin);
-  for (const link of links) {
+  for (const link of pages.get(file).links) {
     try {
       checkLink(link, from);
     } catch (error) {
@@ -108,16 +154,19 @@ for (const [file, { links }] of pages) {
 if (!pages.has('index.html')) errors.push('缺少首页 dist/index.html');
 if (!pages.get('404.html')?.ids.has('lost-cat')) errors.push('缺少自定义 404 页面。');
 
+for (const shareFile of expectedShareImages) {
+  if (!files.has(shareFile)) {
+    errors.push(`缺少公开页面对应的分享图 ${shareFile}。`);
+  }
+}
 // Astro copies public/ verbatim, including files used only by drafts.
-for (const item of readdirSync(publicRoot, { recursive: true, withFileTypes: true })) {
-  if (item.isDirectory()) continue;
-  const file = relative(publicRoot, join(item.parentPath, item.name)).split(sep).join('/');
-  if (item.isSymbolicLink() || (!linkedFiles.has(file) && !standaloneFiles.has(file))) {
+for (const file of publicFiles) {
+  if (publicSymlinks.has(file) || (!linkedFiles.has(file) && !standaloneFiles.has(file))) {
     errors.push(`public/${file} 是符号链接或没有公开页面引用，请核对后再发布。私人附件请移出仓库。`);
   }
 }
 for (const file of files) {
-  if (file.startsWith('share/') && file.endsWith('.png') && !linkedFiles.has(file)) {
+  if (file.startsWith('share/') && file.endsWith('.png') && !expectedShareImages.has(file)) {
     errors.push(`分享图 ${file} 没有对应的公开页面，请检查草稿设置。`);
   }
 }
@@ -125,5 +174,5 @@ if (errors.length) {
   console.error(errors.join('\n'));
   process.exitCode = 1;
 } else {
-  console.log(`已检查 ${pages.size} 个静态页面的站内链接、锚点与引用文件（${mount}）。`);
+  console.log(`已检查 ${checkedPages.size} 个静态页面的站内链接、锚点与引用文件（${mount}）。`);
 }

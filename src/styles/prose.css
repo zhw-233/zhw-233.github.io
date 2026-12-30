@@ -1,5 +1,5 @@
 .detail-head { padding: 16px 0 26px; border-bottom: 1px solid var(--line); }
-.detail-head > p { margin-top: 12px; font-size: var(--lead-size); color: var(--muted); text-wrap: pretty; }
+.detail-head > p { margin-top: 12px; font-size: var(--lead-size); color: var(--muted); text-wrap: pretty; overflow-wrap: anywhere; }
 .entry-meta {
   display: flex;
   flex-wrap: wrap;
@@ -12,7 +12,7 @@
 }
 .entry-figure { margin: 24px 0; }
 .entry-figure img { max-height: 26rem; width: 100%; object-fit: contain; }
-.toc { margin: 24px 0; padding: 14px 20px; border-radius: 10px; background: var(--soft); }
+.toc { margin: 24px 0; padding: 14px 20px; border-radius: 10px; background: var(--soft); overflow-wrap: anywhere; }
 .toc summary { width: fit-content; max-width: 100%; color: var(--accent); cursor: pointer; font-size: .9rem; }
 .toc ul { margin: 8px 0 0; padding-left: 1.6em; font-size: .9375rem; }
 .reading-progress {

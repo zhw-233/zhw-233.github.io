@@ -22,6 +22,33 @@ YYYY-MM-DD · 待复现
 
 BUG-001 至 BUG-003 按原修复提交日期补录。2026-12-24 在 Node.js 24 下用对应的回归用例分别测试了修复前后的模块，旧实现均失败，修复后均通过。
 
+### BUG-007 子路径部署漏改正文原生 HTML 资源，静态检查存在 CSP、孤立 HTML 与分享图盲区
+
+2026-12-30 · 已验证
+
+- **复现** 在 `BASE_PATH=/preview/` 下渲染含原生 HTML `<a>`、`<picture><source srcset>`、`<video poster>` 和 SVG `<use>`/`<image>` 的 Markdown，路径仍保留根路径 `/`；在静态检查测试中，将 CSP `<meta>` 放在 `<body>`、`<head><template>` 或 `<head><noscript>` 内，或写多词 `http-equiv="x Content-Security-Policy"` 都能绕过，大写 `Content-Security-Policy` 反而被误拒；非合法元素上的 `poster` 或无效 `srcset` 描述符及 `public/` 下未被引用的独立 HTML 靠自链接可绕过未引用检查；缺少真实 PNG 仅有同名目录 `index.html` 或孤儿分享图被普通链接引用时也可通过检查。
+- **原因** `satteri` 默认把正文原生 HTML 保留为 `raw` 节点，`siteLinks` 未覆盖 `raw` 片段及相关媒体/SVG 属性；[静态检查](../scripts/check-site.mjs) 未限定 CSP `<meta>` 直接位于 `<head>` 且为完整单关键字，未按元素限定属性来源和校验 `srcset` 描述符，未区分 Astro 生成页面与 `public/` 复制出的 HTML，也未单独核验预期分享图 PNG 文件真实存在。
+- **修复** 在 [HTML 遍历辅助](../scripts/html-elements.mjs) 中记录直接父节点是否为 `<head>`，提供带描述符校验的 `parseSrcset()`/`rewriteSrcset()` 和不重解析原生标签结构的 `rewriteRawHtmlUrls()`（保留手写 `<h2 id>` 锚点归属与 `<pre id>`）；在 [Astro 配置](../astro.config.mjs) 扩展 `siteLinks` 同时重写元素与 `raw` 节点中的站内根路径属性；在 [静态检查](../scripts/check-site.mjs) 中按上述边界收紧 CSP、资源属性、`srcset` 描述符、公开引用可达性与分享图 PNG 一一对应检查。
+- **验证** 单元测试 `node --test tests/check-site.test.mjs tests/content-rules.test.mjs` 修复前失败，修复后全部通过；完整 `npm test`（47/47）、`BASE_PATH=/preview/ npm run build` 与 `SITE_URL=https://zhw-233.github.io npm run build` 均通过。
+
+### BUG-006 正文脚注和纯图片二级标题会污染目录
+
+2026-12-30 · 已验证
+
+- **复现** 渲染含 1 个 `##` 标题和脚注 `[^1]` 的正文，或含纯图片二级标题 `## ![猫](/media/desk.webp)` 的正文，详情页目录会包含英文 `Footnotes`（指向隐藏的 `#footnote-label`）或空文本链接。
+- **原因** [详情布局](../src/layouts/EntryLayout.astro) 生成目录时仅按 `heading.depth === 2` 过滤，未排除 Sätteri 为脚注生成的隐藏标题及无可见文字的标题。
+- **修复** 在 [内容规则](../src/lib/content-rules.ts) 新增 `tocSections()` 排除脚注隐藏标签（`slug === 'footnote-label'` 且 `text === 'Footnotes'`）和无可见文字的标题，并在 [详情布局](../src/layouts/EntryLayout.astro) 中调用；顺带在 [正文样式](../src/styles/prose.css) 为 `.detail-head > p` 与 `.toc` 补充 `overflow-wrap: anywhere`。
+- **验证** 单元测试 `node --test tests/content-rules.test.mjs` 修复前失败，修复后通过（覆盖脚注、同名作者标题和纯图片标题）；`npm test` 与双路径构建通过。长无空格摘要和目录的窄屏换行样式尚未在真实浏览器实测。
+
+### BUG-005 内容 ID 冲突、不可见字符文本与项目媒体路径缺少边界校验
+
+2026-12-30 · 已验证
+
+- **复现** Astro 默认 `prerenderConflictBehavior` 为 `warn`，重名或复用 frontmatter `slug` 的内容文件可能互相覆盖；标题仅含零宽空格 `U+200B`、韩文填充符 `U+3164` 或控制字符 `U+0000` 可通过字段校验却令 Sharp 抛出 `text: no text to render` / `invalid markup`；空/纯注释 YAML 令 `sourceDates()` 抛出解构 `TypeError`；`comparisonSizes()` 接受 `../README.md`、目录、符号链接及父目录符号链接路径。
+- **原因** [Astro 配置](../astro.config.mjs) 未开启冲突报错，集合加载器未禁止 `slug`、保留 `index` 名、URL 歧义字符或大小写冲突；[内容字段](../src/content.config.ts) 缺少默认可忽略字符/控制字符过滤和未编码 `public/` 相对路径约束；[项目媒体辅助](../src/lib/project-media.ts) 未逐级校验路径不经符号链接且真实路径留在 `public/` 内；[博客加载器](../src/lib/blog-loader.ts) 未对 `parseYAML` 返回 `null` 兜底。
+- **修复** 在 [Astro 配置](../astro.config.mjs) 设置 `prerenderConflictBehavior: 'error'`；新增 [内容规则](../src/lib/content-rules.ts) 统一提供 ID 生成/唯一性包装（含加载后 store 复查）、可见文本（过滤空白、控制字符、格式与默认可忽略字符）与未编码 `public/` 路径校验及分享图文本兜底，接入 [内容字段](../src/content.config.ts)、[博客加载器](../src/lib/blog-loader.ts)、[项目媒体辅助](../src/lib/project-media.ts)（逐级拒绝符号链接并核对 `realpath`）与 [分享图生成](../src/lib/share-image.ts)（仅生产缓存静态底图且失败自动清缓存，并附带错误上下文）。
+- **验证** 单元测试 `node --test tests/content-rules.test.mjs tests/blog-dates.test.mjs` 修复前失败，修复后全部通过（含 Sharp 真实内存渲染、`U+3164`/`U+0000`、缓存冲突、父目录符号链接/目录/路径越界测试）；`npm test`（47/47）与根路径、`/preview/` 构建均通过。遗留事项：手写可见的 `<h2 id="footnote-label">Footnotes</h2>` 仍会被 `tocSections()` 跳过，且热重载真机改名事件顺序未在开发服务器实测。
+
 ### BUG-004 触屏上切到「压缩后」时，文件大小链接向下跳
 
 2026-12-29 · 已验证

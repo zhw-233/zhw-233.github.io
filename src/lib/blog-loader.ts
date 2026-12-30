@@ -3,8 +3,9 @@ import { glob, type Loader } from 'astro/loaders';
 import { extractFrontmatter } from 'astro/markdown';
 import { getStaticTOMLValue, parseTOML } from 'toml-eslint-parser';
 import { parse as parseYAML } from 'yaml';
+import { entryIdFromFile, withUniqueIds } from './content-rules.ts';
 
-const files = glob({ pattern: '**/*.md', base: './src/content/blog' });
+const files = withUniqueIds(glob({ pattern: '**/*.md', base: './src/content/blog', generateId: entryIdFromFile }));
 
 function tomlDates(raw: string) {
   const dates: { date?: unknown; updated?: unknown } = {};
@@ -25,9 +26,10 @@ function tomlDates(raw: string) {
 // Preserve the original dates for validation before JS can roll February 30 into March.
 export function sourceDates(source: string) {
   const raw = extractFrontmatter(source) ?? '';
-  const { date, updated } = source.trimStart().startsWith('+++')
+  const parsed = source.trimStart().startsWith('+++')
     ? tomlDates(raw)
     : parseYAML(raw, { schema: 'core', merge: true });
+  const { date, updated } = parsed && typeof parsed === 'object' ? parsed : {};
   return { date, updated };
 }
 

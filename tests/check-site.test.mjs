@@ -57,10 +57,84 @@ test('the checker follows both Giscus theme URLs on a subpath and skips offline 
 test('the CSP must precede the first script in the generated document', t => {
   const { dist, check } = createSite(t);
   const policy = `<meta http-equiv="content-security-policy" content="script-src 'self'">`;
+  const mixedCase = `<meta http-equiv="Content-Security-Policy" content="script-src 'self'">`;
+  const multiToken = `<meta http-equiv="x Content-Security-Policy" content="script-src 'self'">`;
   const script = '<script src="./theme.js"></script>';
   writeFileSync(join(dist, 'theme.js'), '');
   check(policy + script);
+  check(mixedCase + script);
   check(script + policy, /内容安全策略.*脚本/);
+  check(multiToken + script, /内容安全策略.*脚本/);
+  check(`<head><template>${policy}</template>${script}</head>`, /<head>|内容安全策略/);
+  check(`<head><noscript>${policy}</noscript>${script}</head>`, /<head>|内容安全策略/);
+  check(`<p>body</p>${policy}${script}`, /<head>|内容安全策略/);
+});
+
+test('subpath markdown rewrites raw HTML resources without breaking explicit IDs or <pre> blocks', async t => {
+  const { dist, publicRoot, check } = createSite(t, { SITE_URL: 'https://example.org', BASE_PATH: '/preview/' });
+  for (const root of [publicRoot, dist]) {
+    mkdirSync(join(root, 'media'), { recursive: true });
+    writeFileSync(join(root, 'media/a.webp'), 'a');
+    writeFileSync(join(root, 'media/b.webp'), 'b');
+    writeFileSync(join(root, 'media/poster.webp'), 'p');
+  }
+  const prevBase = process.env.BASE_PATH;
+  process.env.BASE_PATH = '/preview/';
+  let code;
+  try {
+    const mod = await import(`../astro.config.mjs?subpath-test=${Date.now()}`);
+    const renderer = await mod.default.markdown.processor.createRenderer({ syntaxHighlight: 'prism' });
+    ({ code } = await renderer.render([
+      '## Same',
+      '<h2 id="same">Explicit</h2>',
+      '<pre id="example"><code>x</code></pre>',
+      '<a href="/media/a.webp">原图</a>',
+      '<picture><source srcset="/media/a.webp 1x, /media/b.webp 2x"><img src="/media/a.webp" alt="图"></picture>',
+      '<video poster="/media/poster.webp"></video>',
+    ].join('\n\n')));
+  } finally {
+    if (prevBase === undefined) delete process.env.BASE_PATH;
+    else process.env.BASE_PATH = prevBase;
+  }
+  assert.match(code, /<h2 id="section-same">Same<\/h2>/);
+  assert.match(code, /<h2 id="same">Explicit<\/h2>/);
+  assert.match(code, /<pre id="example"><code>x<\/code><\/pre>/);
+  assert.match(code, /href="\/preview\/media\/a\.webp"/);
+  assert.match(code, /srcset="\/preview\/media\/a\.webp 1x, \/preview\/media\/b\.webp 2x"/);
+  assert.match(code, /poster="\/preview\/media\/poster\.webp"/);
+  check(code);
+  check('<img srcset="/preview/media/missing.webp 2x" src="/preview/media/a.webp">', /missing\.webp（找不到目标文件/);
+  check('<img srcset="/preview/media/a.webp nonsense" src="/preview/media/a.webp">', /srcset 描述符无效/);
+  check('<div poster="/preview/media/poster.webp"></div><img src="/preview/media/a.webp"><img src="/preview/media/b.webp">', /poster\.webp.*没有公开页面引用/);
+});
+
+test('unreferenced public HTML cannot self-approve itself or another attachment', t => {
+  const { dist, publicRoot, check } = createSite(t);
+  const orphan = '<div id="top"></div><a href="#top">top</a><a href="/secret.txt">secret</a>';
+  for (const root of [publicRoot, dist]) {
+    writeFileSync(join(root, 'orphan.html'), orphan);
+    writeFileSync(join(root, 'secret.txt'), 'secret');
+  }
+  check('<p>home</p>', /orphan\.html.*没有公开页面引用/);
+});
+
+test('an orphaned share image is rejected and a directory index cannot spoof a missing PNG', t => {
+  const origin = 'https://example.org';
+  const { dist, check } = createSite(t, { SITE_URL: origin, BASE_PATH: '/preview/' });
+  mkdirSync(join(dist, 'share/blog'), { recursive: true });
+  writeFileSync(join(dist, 'share/blog/orphan.png'), '');
+  check('<a href="/preview/share/blog/orphan.png">preview</a>', /orphan\.png 没有对应的公开页面/);
+
+  rmSync(join(dist, 'share/blog/orphan.png'));
+  mkdirSync(join(dist, 'blog/post'), { recursive: true });
+  mkdirSync(join(dist, 'share/blog/post.png'), { recursive: true });
+  writeFileSync(join(dist, 'share/blog/post.png/index.html'), '');
+  const image = origin + '/preview/share/blog/post.png';
+  writeFileSync(
+    join(dist, 'blog/post/index.html'),
+    `<meta property="og:image" content="${image}"><meta name="twitter:image" content="${image}">`,
+  );
+  check('', /缺少公开页面对应的分享图 share\/blog\/post\.png/);
 });
 
 test('an external link with the same path does not count as a reference to a public attachment', t => {

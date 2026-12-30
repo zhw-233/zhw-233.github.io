@@ -6,6 +6,7 @@ import Comments from '../components/Comments.astro';
 import Icon from '../components/Icon.astro';
 import ImagePreview from '../components/ImagePreview.astro';
 import HeadingLinks from '../components/HeadingLinks.astro';
+import { tocSections } from '../lib/content-rules';
 import { site, sitePath } from '../lib/site';
 import '../styles/prose.css';
 
@@ -22,7 +23,7 @@ const image = draft ? undefined : {
   width: 1200, height: 630,
 };
 const tocLabel = isPost ? '文章目录' : '项目目录';
-const sections = headings.filter(heading => heading.depth === 2);
+const sections = tocSections(headings);
 ---
 <SiteLayout title={title + ' · ' + site.name} description={summary} section={entry.collection} article={isPost} {image}>
   {isPost && <progress class="reading-progress" aria-label="文章阅读进度" value="0" hidden></progress>}

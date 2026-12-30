@@ -7,23 +7,20 @@
 ## 内容如何变成页面
 
 - **两个集合与草稿规则**　项目和博客分别位于 `src/content/projects/` 与 `src/content/blog/`，字段定义在 [content.config.ts](../src/content.config.ts)。两个集合都默认 `draft: true`，只有显式写 `draft: false` 才公开。查询与排序集中在 [entries.ts](../src/lib/entries.ts)：开发模式下 `listPosts()` 包含博客草稿，首页与博客列表都会显示；`listProjects()` 默认不含草稿，项目草稿只通过详情页路由在开发模式预览。
-- **文件名、ID 与评论标识**　按约定文件名决定网址，Giscus 讨论标识为 `<collection>/<commentId ?? id>`，改名时用 `commentId` 接回原讨论。
-  - **已知限制**：Astro 的 `glob()` 会规范化文件名并优先采纳 frontmatter 中的 `slug`，而当前 [astro.config.mjs](../astro.config.mjs) 未设置 `prerenderConflictBehavior: 'error'`，不同文件生成相同 ID 时仅产生告警。
+- **文件名、ID 与评论标识**　文件名决定网址，Giscus 讨论标识为 `<collection>/<commentId ?? id>`，改名时用 `commentId` 接回原讨论。[content-rules.ts](../src/lib/content-rules.ts) 禁止在 frontmatter 中使用 `slug`、禁止保留的 `index` 文件名，并在加载阶段拦截大小写不敏感的 ID 冲突；[astro.config.mjs](../astro.config.mjs) 同时设置 `prerenderConflictBehavior: 'error'`（详见 [BUG-005](bugs.md#bug-005-内容-id-冲突不可见字符文本与项目媒体路径缺少边界校验)）。
 - **日期校验与更新日期**　[blog-loader.ts](../src/lib/blog-loader.ts) 包装博客集合加载器：当 Astro 把未加引号的 YAML/TOML 日期解析为 `Date` 时，重新读取原文保留原始日历日期字符串（YAML 使用 `core` schema，TOML 解析 AST），避免 `2026-02-30` 被 JS 滚月。公开文章未手写 `updated` 时，[last-edit-date.ts](../src/lib/last-edit-date.ts) 读取 `git log --follow --raw` 比较前后 blob ID，忽略纯改名和纯权限改动（详见 [BUG-001](bugs.md#bug-001-只改文件权限也会刷新文章更新日期)）。CI 必须保留 `fetch-depth: 0`。
-- **项目媒体与分享图**　[project-media.ts](../src/lib/project-media.ts) 在项目未设 `cover` 时回退到 `comparison.compressed`，并统计对照原图/压缩图文件大小。公开条目的 1200×630 PNG 分享图由 [share/[...id].png.ts](../src/pages/share/[...id].png.ts) 与 [share-image.ts](../src/lib/share-image.ts) 在构建期生成，固定使用 `jiki-fonts` 随包字体、空 [share-fonts.conf](../src/lib/share-fonts.conf) 与 [share-paper.svg](../src/lib/share-paper.svg)，以保证 macOS 与 Linux 构建产物一致，不依赖系统字体；草稿不生成分享图。
+- **项目媒体与分享图**　[project-media.ts](../src/lib/project-media.ts) 在项目未设 `cover` 时回退到 `comparison.compressed`，统计文件大小前校验路径留在 `public/` 内且目标为普通文件（拒绝目录与符号链接）。公开条目的 1200×630 PNG 分享图由 [share/[...id].png.ts](../src/pages/share/[...id].png.ts) 与 [share-image.ts](../src/lib/share-image.ts) 在构建期生成，固定使用 `jiki-fonts` 随包字体、空 [share-fonts.conf](../src/lib/share-fonts.conf) 与 [share-paper.svg](../src/lib/share-paper.svg)，以保证 macOS 与 Linux 构建产物一致，不依赖系统字体；草稿不生成分享图。
 - **公开内容联动面**　新增、修改或下架公开条目，会同时影响首页、列表页、相邻文章导航、分享图以及 [VisitMemory.astro](../src/components/VisitMemory.astro) 内嵌的全站版本目录。
 
 ## 路径、锚点与静态检查
 
 - **三种路径写法不要混用**：
   - 组件和页面代码中：通过 [sitePath](../src/lib/site.ts) 拼接 `import.meta.env.BASE_URL`。
-  - Markdown 正文中：站内链接与图片从 `/` 写起；当 `BASE_PATH` 非空时，由 [astro.config.mjs](../astro.config.mjs) 的 `siteLinks` 插件自动补前缀。
+  - Markdown 正文中：站内链接与图片从 `/` 写起；当 `BASE_PATH` 非空时，[astro.config.mjs](../astro.config.mjs) 的 `siteLinks` 同时处理 Markdown 元素与正文原生 HTML 起始标签的根路径属性（`a`/`area`/`use`/`image` 的 `href`、`img`/`source` 的 `src`/`srcset`、`video` 的 `src`/`poster`、`audio`/`track`/`input[type="image"]` 的 `src`），不重解析原生 HTML，从而保留手写锚点与 `<pre>` 自定义属性。
   - frontmatter 资源字段（`cover.path`、`comparison.*`、`sourceDownload`）：写成相对 `public/` 的路径，不加前导 `/`。
 - **站点地址与斜杠策略**　`SITE_URL` 决定 `canonical`、`giscus:backlink` 与社交卡片的绝对地址，`BASE_PATH` 决定子路径前缀，`trailingSlash: 'ignore'` 兼容有/无尾斜杠访问。
-- **保留 DOM ID 与目录**　布局固定 ID `top`、`main`、`theme-toggle`、`comments` 登记在 [heading-ids.mjs](../scripts/heading-ids.mjs) 的 `used` 集合中。**在详情页新增固定 DOM ID 时，必须同步更新该集合**，避免和正文标题撞 ID。脚注生成的隐藏标题 `<h2 id="footnote-label" class="sr-only">` 会被 `heading-ids.mjs` 和 [HeadingLinks.astro](../src/components/HeadingLinks.astro) 跳过。
-  - **已知限制**：[EntryLayout.astro](../src/layouts/EntryLayout.astro) 目前仅按 `depth === 2` 过滤目录，尚未排除脚注隐藏标题和纯图片空标题。
-- **静态检查边界**　`npm run build` 末尾执行 [check-site.mjs](../scripts/check-site.mjs)，检查隐藏文件与符号链接、CSP 出现在首个 `<script>` 之前（[BUG-003](bugs.md#bug-003-构建检查会放过早于内容安全策略加载的脚本)）、空白/重复 ID、重复 `data-comment-term`、站内链接与锚点、分享图社交标签与孤儿图、启用 Giscus 时的双主题 CSS，以及 `public/` 未被公开页面引用的文件（白名单 `standaloneFiles`）。
-  - **已知限制**：`siteLinks` 目前只访问 HAST 元素节点，正文里的原生 HTML 资源与 `srcset`/`poster` 尚未被前缀插件和检查脚本完整覆盖；CSP 检查对 `http-equiv` 值大小写敏感且未限定位于 `<head>`；`public/` 复制进 `dist/` 的独立 HTML 仍会被视作普通页面参与引用统计。
+- **保留 DOM ID 与目录**　布局固定 ID `top`、`main`、`theme-toggle`、`comments` 登记在 [heading-ids.mjs](../scripts/heading-ids.mjs) 的 `used` 集合中。**在详情页新增固定 DOM ID 时，必须同步更新该集合**，避免和正文标题撞 ID。脚注生成的隐藏标题 `<h2 id="footnote-label" class="sr-only">` 会被 `heading-ids.mjs`、[HeadingLinks.astro](../src/components/HeadingLinks.astro) 和 [EntryLayout.astro](../src/layouts/EntryLayout.astro)（经 `tocSections()` 同时排除无可见文字的纯图片标题，见 [BUG-006](bugs.md#bug-006-正文脚注和纯图片二级标题会污染目录)）跳过。
+- **静态检查边界**　`npm run build` 末尾执行 [check-site.mjs](../scripts/check-site.mjs)，检查隐藏文件与符号链接、CSP 为直接位于 `<head>` 内的单个 `content-security-policy` 关键字且早于首个 `<script>`（[BUG-003](bugs.md#bug-003-构建检查会放过早于内容安全策略加载的脚本)、[BUG-007](bugs.md#bug-007-子路径部署漏改正文原生-html-资源静态检查存在-csp孤立-html-与分享图盲区)）、空白/重复 ID、重复 `data-comment-term`、限定合法元素的 `href`/`src`/`srcset`（含描述符校验）/`poster` 与锚点、分享图 PNG 真实存在且与公开详情页严格一一对应、启用 Giscus 时的双主题 CSS，以及 `public/` 未被公开页面引用的文件（仅从非 `public/` 页面及 `standaloneFiles` 起算引用）。
 
 ## 主题、CSP 与评论区
 
