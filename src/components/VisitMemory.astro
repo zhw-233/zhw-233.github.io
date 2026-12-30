@@ -1,44 +1,58 @@
 ---
-import { createHash } from 'node:crypto';
-import { getCollection } from 'astro:content';
 import { sitePath } from '../lib/site';
-import type { Catalog } from '../lib/visits';
+import { getSiteCatalog } from '../lib/site-catalog';
 
-const groups = await Promise.all([getCollection('projects'), getCollection('blog')]);
-const catalog: Catalog = {};
-for (const { collection, id, data, body } of groups.flat()) {
-  if (data.draft) continue;
-  const version = createHash('sha256').update(JSON.stringify([data, body])).digest('hex').slice(0, 16);
-  catalog[sitePath(collection + '/' + id + '/')] = { version, title: data.title };
+interface Props {
+  pagePath?: string;
 }
+const { pagePath } = Astro.props;
+const { catalog, builtAt } = await getSiteCatalog();
 ---
-<span hidden data-catalog={JSON.stringify(catalog)} data-base={sitePath()}></span>
+<span
+  hidden
+  data-catalog={JSON.stringify(catalog)}
+  data-catalog-time={String(builtAt)}
+  data-base={sitePath()}
+  data-page={pagePath}
+></span>
 
 <script>
-  import { observeReadingScroll, readVisit, recordProgress, visitPage, type Catalog, type Visit } from '../lib/visits';
+  import {
+    normalizeVisitPath,
+    observeReadingScroll,
+    readingProgress,
+    readVisit,
+    recordProgress,
+    visitPage,
+    type Catalog,
+    type Visit,
+  } from '../lib/visits';
 
   const source = document.querySelector<HTMLElement>('[data-catalog]');
   if (source) start(source);
 
   function start(source: HTMLElement) {
     const catalog: Catalog = JSON.parse(source.dataset.catalog!);
+    const catalogTime = Number(source.dataset.catalogTime) || 0;
     const key = 'zhw-visit-v1:' + source.dataset.base;
-    const path = decodeURI(location.pathname).replace(/\/?$/, '/');
+    const path = normalizeVisitPath(source.dataset.page || location.pathname);
     const read = () => readVisit(localStorage.getItem(key));
     const write = (visit: Visit) => localStorage.setItem(key, JSON.stringify(visit));
     const prose = document.querySelector<HTMLElement>('.detail .prose');
     const resume = document.querySelector<HTMLButtonElement>('[data-resume]');
-    const entry = catalog[path];
+    const entry = Object.hasOwn(catalog, path) ? catalog[path] : undefined;
     let revision = 0;
     // Capture the revision at scroll time. A clean page has nothing to flush on pagehide.
     let pendingRevision: number | undefined;
     let timer: number;
+    let resumedRevision: number | undefined;
+    let ignoredResumeY: number | undefined;
 
     function paint(visit: Visit) {
       revision = visit.bookmarkRevision;
       for (const flag of document.querySelectorAll<HTMLElement>('[data-stamp]')) {
         const url = flag.closest('a')!.getAttribute('href')!;
-        if (!catalog[url]) continue;
+        if (!Object.hasOwn(catalog, url)) continue;
         const seen = visit.seen[url];
         flag.hidden = seen === catalog[url].version;
         flag.textContent = seen ? '更新' : 'NEW!';
@@ -56,22 +70,26 @@ for (const { collection, id, data, body } of groups.flat()) {
       const mark = visit.bookmark;
       const link = document.querySelector<HTMLAnchorElement>('[data-bookmark]');
       if (link) {
-        link.hidden = !mark;
-        if (mark) {
-          link.href = mark.path + '?resume=1';
-          link.querySelector('span')!.textContent = '继续读《' + catalog[mark.path].title + '》';
-          link.querySelector('small')!.textContent = Math.round(mark.progress * 100) + '%';
+        const visibleMark = mark && Object.hasOwn(catalog, mark.path) ? mark : undefined;
+        link.hidden = !visibleMark;
+        if (visibleMark) {
+          link.href = visibleMark.path + '?resume=1';
+          link.querySelector('span')!.textContent = '继续读《' + catalog[visibleMark.path].title + '》';
+          link.querySelector('small')!.textContent = Math.round(visibleMark.progress * 100) + '%';
         }
       }
       if (resume) {
-        resume.hidden = mark?.path !== path;
-        if (mark?.path === path) resume.textContent = '接着读 · ' + Math.round(mark.progress * 100) + '%';
+        const sameVersion = entry ? visit.seen[path] === entry.version : false;
+        const suppressed = resumedRevision === visit.bookmarkRevision;
+        resume.hidden = suppressed || !sameVersion || mark?.path !== path;
+        if (!resume.hidden && mark) resume.textContent = '接着读 · ' + Math.round(mark.progress * 100) + '%';
       }
     }
+
     function refresh() {
       try {
         const saved = read();
-        const visit = visitPage(catalog, path, Date.now(), saved);
+        const visit = visitPage(catalog, path, Date.now(), saved, catalogTime);
         write(visit);
         paint(visit);
         // 同一次来访中，刷新或站内跳转不会再播猫爪动画。
@@ -79,7 +97,12 @@ for (const { collection, id, data, body } of groups.flat()) {
       } catch { /* 存储不可用时不显示来访记录。 */ }
     }
     refresh();
-    window.addEventListener('pageshow', event => { if (event.persisted) refresh(); });
+    window.addEventListener('pageshow', event => {
+      if (event.persisted) {
+        if (window.scrollY === 0) resumedRevision = undefined;
+        refresh();
+      }
+    });
     window.addEventListener('storage', event => {
       if (event.key === key || event.key === null) {
         try {
@@ -88,54 +111,112 @@ for (const { collection, id, data, body } of groups.flat()) {
             window.clearTimeout(timer);
             pendingRevision = undefined;
           }
-          paint(visitPage(catalog, '', Date.now(), latest));
+          paint(visitPage(catalog, '', Date.now(), latest, catalogTime));
         } catch { /* 本地存储可能已被禁用。 */ }
       }
     });
 
     if (!prose || !entry || !resume) return;
-    function continueReading() {
-      let mark;
-      try { mark = visitPage(catalog, '', Date.now(), read()).bookmark; } catch { return; }
-      if (mark?.path !== path) return;
-      resume!.hidden = true;
-      const { top, height } = prose!.getBoundingClientRect();
-      const distance = height - document.documentElement.clientHeight;
-      if (distance > 0) window.scrollBy({ top: top + distance * mark.progress, behavior: 'instant' });
-    }
-    resume.addEventListener('click', continueReading);
-    const url = new URL(location.href);
-    if (url.searchParams.get('resume') === '1' && !url.hash) {
-      url.searchParams.delete('resume');
-      history.replaceState(history.state, '', url);
-      if (document.readyState === 'complete') continueReading();
-      else window.addEventListener('load', continueReading, { once: true });
-    }
 
     function savePosition() {
       window.clearTimeout(timer);
       if (pendingRevision === undefined) return;
       const base = pendingRevision;
       pendingRevision = undefined;
-      const { top, height } = prose!.getBoundingClientRect();
-      const distance = height - document.documentElement.clientHeight;
-      if (distance <= 0 || top >= 0) return;
-      const progress = -top / distance;
+      const progress = readingProgress(prose!.getBoundingClientRect(), document.documentElement.clientHeight);
+      if (progress === undefined) return;
       try {
         const visit = read();
         if (!visit) return;
-        const next = recordProgress(visit, path, entry.version, progress, base);
+        const next = recordProgress(visit, path, entry!.version, progress, base);
+        if (!next) return;
+        if (resumedRevision === base) resumedRevision = next.bookmarkRevision;
+        write(next);
+        paint(next);
+      } catch { /* 无法保存时仍然可以正常阅读。 */ }
+    }
+
+    const scrollTracker = observeReadingScroll(window, () => {
+      if (document.hidden) return;
+      if (ignoredResumeY !== undefined) {
+        const same = Math.abs(window.scrollY - ignoredResumeY) < 1;
+        ignoredResumeY = undefined;
+        if (same) return;
+      }
+      pendingRevision = revision;
+      window.clearTimeout(timer);
+      timer = window.setTimeout(savePosition, 250);
+    }, savePosition);
+
+    function clearIfFinished(requireFocus = false) {
+      if (document.hidden || !scrollTracker.isActive()) return;
+      if (requireFocus && typeof document.hasFocus === 'function' && !document.hasFocus()) return;
+      const progress = readingProgress(prose!.getBoundingClientRect(), document.documentElement.clientHeight);
+      if (progress !== 1) return;
+      try {
+        const visit = read();
+        if (!visit || visit.bookmark?.path !== path) return;
+        const next = recordProgress(visit, path, entry!.version, 1, revision);
         if (!next) return;
         write(next);
         paint(next);
       } catch { /* 无法保存时仍然可以正常阅读。 */ }
     }
-    observeReadingScroll(window, () => {
-      if (document.hidden) return;
-      pendingRevision = revision;
+
+    function continueReading() {
       window.clearTimeout(timer);
-      timer = window.setTimeout(savePosition, 250);
-    }, savePosition);
+      pendingRevision = undefined;
+      let visit;
+      try { visit = visitPage(catalog, '', Date.now(), read(), catalogTime); } catch { return; }
+      const mark = visit.bookmark;
+      if (mark?.path !== path || visit.seen[path] !== entry!.version) return;
+      resumedRevision = visit.bookmarkRevision;
+      resume!.hidden = true;
+      const rect = prose!.getBoundingClientRect();
+      const viewport = document.documentElement.clientHeight;
+      if (rect.height > 0 && rect.bottom <= viewport) {
+        clearIfFinished();
+        return;
+      }
+      const distance = rect.height - viewport;
+      if (distance > 0) {
+        window.scrollBy({ top: rect.top + distance * mark.progress, behavior: 'instant' });
+        ignoredResumeY = window.scrollY;
+      } else if (rect.height > 0 && rect.top > 0) {
+        window.scrollBy({ top: rect.top, behavior: 'instant' });
+        ignoredResumeY = window.scrollY;
+        clearIfFinished();
+      }
+    }
+    resume.addEventListener('click', continueReading);
+
+    const url = new URL(location.href);
+    const hasAutoResume = url.searchParams.get('resume') === '1' && !url.hash;
+    if (hasAutoResume) {
+      url.searchParams.delete('resume');
+      history.replaceState(history.state, '', url);
+    }
+    const inspector = document.querySelector<HTMLElement>('.inspector');
+    let autoResumeCanceled = !hasAutoResume || !scrollTracker.isActive();
+    const cancelAutoResume = () => { autoResumeCanceled = true; };
+    const onReady = () => {
+      if (!autoResumeCanceled && window.scrollY === 0 && scrollTracker.isActive()) continueReading();
+      else clearIfFinished();
+    };
+    if (document.readyState === 'complete') {
+      onReady();
+    } else {
+      if (!autoResumeCanceled) {
+        window.addEventListener('scroll', cancelAutoResume, { passive: true, once: true });
+        inspector?.addEventListener('beforeinspect', cancelAutoResume, { once: true });
+      }
+      window.addEventListener('load', () => {
+        window.removeEventListener('scroll', cancelAutoResume);
+        inspector?.removeEventListener('beforeinspect', cancelAutoResume);
+        onReady();
+      }, { once: true });
+    }
+    window.addEventListener('resize', () => clearIfFinished(true));
     document.addEventListener('visibilitychange', () => { if (document.hidden) savePosition(); });
     window.addEventListener('pagehide', savePosition);
   }

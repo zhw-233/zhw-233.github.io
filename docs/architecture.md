@@ -25,8 +25,8 @@
 ## 主题、CSP 与评论区
 
 - **首屏主题与严格 CSP**　[initial-theme.js](../src/lib/initial-theme.js) 通过 [astro.config.mjs](../astro.config.mjs) 的 `head-inline` 集成注入，这样 Astro 会自动为其生成 CSP 哈希并保证排在 CSP `meta` 之后。代码高亮选用 `@astrojs/markdown-satteri` + Prism，正是因为 Prism 输出类名而非内联 `style=` 属性，使 CSP 无需放开 `'unsafe-inline'`。
-- **主题优先级**　首页 `?night=1` 预览（不改写本地存储）→ `localStorage['zhw-theme']` 手动选择 → 首页当地时间 0:00–4:59 自动夜景（[NightSky.astro](../src/components/NightSky.astro)）→ 系统配色。浅色模式下若处于深夜时段，星空与文案仍按浅色变量保留显示。
-- **Giscus 评论设计**　[Comments.astro](../src/components/Comments.astro) 在开发模式、缺少 `Astro.site` 或域名不在 [giscus.json](../giscus.json) 中时渲染离线预览，与线上评论框共用 [comment-box.css](../src/styles/comment-box.css)。线上默认按需点击加载（OAuth 返回带 `?giscus=` 时自动加载），借助 [SiteLayout.astro](../src/layouts/SiteLayout.astro) 的 `<meta name="giscus:backlink">` 在 `strict-origin` referrer 下提供页面链接。主题切换通过监听 `#theme-toggle[data-dark]` 向 `https://giscus.app` 发送带精确目标 origin 的 `postMessage`，切到 [giscus-light.css](../src/styles/giscus-light.css) 或 [giscus-dark.css](../src/styles/giscus-dark.css) 以保留未发送的草稿；接收消息时同时校验 `event.origin` 与 `iframe.contentWindow`。
+- **主题优先级**　首页 `?night=1` 预览（不改写本地存储；在访客于本页手动切换前，[theme.ts](../src/lib/theme.ts) 保证 bfcache 恢复与跨标签同步不覆盖预览，见 [BUG-009](bugs.md#bug-009-夜景预览-night1-在页面缓存恢复或跨标签同步后失去深色效果)）→ `localStorage['zhw-theme']` 手动选择 → 首页当地时间 0:00–4:59 自动夜景（[NightSky.astro](../src/components/NightSky.astro)）→ 系统配色。浅色模式下若处于深夜时段，星空与文案仍按浅色变量保留显示。
+- **Giscus 评论设计**　[Comments.astro](../src/components/Comments.astro) 与 [comments.ts](../src/lib/comments.ts) 在开发模式、缺少 `Astro.site` 或域名不在 [giscus.json](../giscus.json) 中时渲染离线预览，与线上评论框共用 [comment-box.css](../src/styles/comment-box.css)；按生产域名构建却在本地不同域名预览时展示明确提示。线上默认按需点击加载（OAuth 返回带 `?giscus=` 时自动加载），借助 [SiteLayout.astro](../src/layouts/SiteLayout.astro) 的 `<meta name="giscus:backlink">` 在 `strict-origin` referrer 下提供页面链接。加载态以 `aria-disabled`/`aria-busy` 保留按钮焦点；在途脚本超时重试顺延等待避免双脚本竞争，已挂载后重试通过重新挂载 `client.js` 让 Giscus 自行创建并绑定新 `iframe`（[BUG-010](bugs.md#bug-010-评论区超时重试存在竞态且加载时丢失键盘焦点)）。主题切换通过监听 `#theme-toggle[data-dark]` 向 `https://giscus.app` 发送带精确目标 origin 的 `postMessage`，切到 [giscus-light.css](../src/styles/giscus-light.css) 或 [giscus-dark.css](../src/styles/giscus-dark.css) 以保留未发送的草稿；接收消息时同时校验 `event.origin` 与 `iframe.contentWindow`。
 
 ## 浏览器中的状态与兼容性
 
@@ -56,9 +56,9 @@
 ### 访客本地存储兼容边界
 
 - `zhw-theme`：字符串 `'light'` 或 `'dark'`。
-- `zhw-visit-v1:<base>`：按部署路径隔离的 JSON，记录 `last`、`previous`、`seen`、`bookmark` 与 `bookmarkRevision`；[visits.ts](../src/lib/visits.ts) 需继续兼容缺少 `bookmarkRevision` 的早期记录。
-- 所有 `localStorage` 读写必须在存储禁用、隐私模式或配额耗尽时静默降级，不影响正常阅读。
-- **已知限制**：bfcache 恢复旧页面时，旧页面内嵌的 `catalog` 仍可能清掉新文章的已读与书签；视口高于正文时，窄屏留下的旧书签尚无法自动清除；`?night=1` 在 bfcache 恢复后可能被 `restoreTheme()` 覆盖。
+- `zhw-visit-v1:<base>`：按部署路径隔离的 JSON，记录 `last`、`previous`、`seen`、`bookmark`、`bookmarkRevision` 与可选 `catalogTime`；[visits.ts](../src/lib/visits.ts) 兼容缺少 `bookmarkRevision` 或 `catalogTime` 的早期记录，并在旧页面通过 bfcache 恢复（`catalogTime` 较旧）时保留新目录写入的已读记录与书签（[BUG-008](bugs.md#bug-008-旧页面缓存恢复会清除新文章书签且书签恢复与宽屏短文存在边界缺陷)）。
+- 所有 `localStorage` 读写必须在存储禁用、隐私模式或配额耗尽时静默降级，不影响正常阅读；正文底边进入视口即判读完，可自动清理窄屏留下的短文旧书签。
+- **已知限制**：`builtAt` 依赖构建机时钟单调递增（若部署回滚或时钟倒退，新构建可能被已有更高时间戳的记录判旧）；多标签页极短窗口同时读改写 `localStorage` 仍受 Web Storage 缺少跨进程锁的固有特性限制；顶部进度条从页顶起算，书签进度从正文顶端贴近视口起算，中短文章两者百分比存在起算差异。
 
 ## 构建、依赖与部署
 

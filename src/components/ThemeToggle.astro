@@ -8,10 +8,18 @@ import Icon from './Icon.astro';
   </button>
 </div>
 <script>
+  import { isDarkTheme, isNightPreview, resolveRestoredTheme } from '../lib/theme';
+
   const toggle = document.querySelector<HTMLButtonElement>('#theme-toggle')!;
   const root = document.documentElement;
   const system = window.matchMedia('(prefers-color-scheme: dark)');
-  const dark = () => root.dataset.theme ? root.dataset.theme === 'dark' : root.hasAttribute('data-night') || system.matches;
+  const previewNight = isNightPreview(root.hasAttribute('data-home'), location.search);
+  let manualOverride = false;
+  const dark = () => isDarkTheme({
+    theme: root.dataset.theme,
+    hasNight: root.hasAttribute('data-night'),
+    systemDark: system.matches,
+  });
 
   function updateLabel() {
     toggle.dataset.dark = String(dark());
@@ -21,6 +29,7 @@ import Icon from './Icon.astro';
   updateLabel();
   toggle.hidden = false;
   toggle.addEventListener('click', () => {
+    manualOverride = true;
     const theme = dark() ? 'light' : 'dark';
     root.dataset.theme = theme;
     try { localStorage.setItem('zhw-theme', theme); } catch { /* 仍在本页生效。 */ }
@@ -30,8 +39,8 @@ import Icon from './Icon.astro';
 
   function restoreTheme() {
     try {
-      const saved = localStorage.getItem('zhw-theme');
-      if (saved === 'light' || saved === 'dark') root.dataset.theme = saved;
+      const next = resolveRestoredTheme(localStorage.getItem('zhw-theme'), { previewNight, manualOverride });
+      if (next) root.dataset.theme = next;
       else delete root.dataset.theme;
     } catch { /* 保留当前页面的选择。 */ }
     updateLabel();
