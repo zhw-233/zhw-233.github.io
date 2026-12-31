@@ -10,6 +10,7 @@
     "dev": "astro dev",
     "build": "astro build && node scripts/check-site.mjs",
     "test": "node --test",
+    "check": "node scripts/check.mjs",
     "preview": "astro preview",
     "new:project": "node scripts/new-entry.mjs project",
     "new:blog": "node scripts/new-entry.mjs blog"

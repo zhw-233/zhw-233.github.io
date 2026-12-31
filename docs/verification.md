@@ -5,16 +5,20 @@
 ## 先跑哪些检查
 
 ```sh
-# 1. 运行全部单元测试（Node.js 24）
-npm test
+# 1. 一键全检（推荐，交付前默认入口）
+# 严格串行执行：npm test -> BASE_PATH=/preview/ 构建检查 -> 默认根路径构建检查
+# 结束后 dist/ 停留在默认根路径产物
+npm run check
 
-# 2. 单独跑某个测试文件（修复或调试时快速循环）
+# 2. 按需单跑某一阶段（test / preview / build）
+npm run check -- test
+npm run check -- preview
+npm run check -- build
+
+# 3. 单独跑某个测试文件（修复或调试时快速循环）
 node --test tests/visits.test.mjs
 
-# 3. 默认根路径构建 + 静态站点检查
-npm run build
-
-# 4. 涉及路由、链接、资源路径或部署配置时，额外验证子路径前缀
+# 4. 涉及路由、链接、资源路径或部署配置时，在同前缀下预览核对
 BASE_PATH=/preview/ npm run build
 BASE_PATH=/preview/ npm run preview
 
@@ -22,7 +26,7 @@ BASE_PATH=/preview/ npm run preview
 npm audit
 ```
 
-**串行构建提醒**：根路径构建和 `BASE_PATH=/preview/` 构建共用 `dist/` 与 `.astro/`，必须**串行执行**。第二次构建运行后，不能继续把 `dist/` 当作第一次构建的产物去预览或取证；同一工作区有多个 AI 协作时，避免并发执行构建或开发服务器。
+**串行构建提醒**：根路径构建和 `BASE_PATH=/preview/` 构建共用 `dist/` 与 `.astro/`，必须**串行执行**（`npm run check` 已自动按此顺序编排）。第二次构建运行后，不能继续把 `dist/` 当作第一次构建的产物去预览或取证；同一工作区有多个 AI 协作时，避免并发执行构建或开发服务器，并行修改应改用 `isolation: "worktree"`。
 
 ## 按模块选择测试
 
@@ -33,6 +37,7 @@ npm audit
 | [last-edit-date.test.mjs](../tests/last-edit-date.test.mjs) | Git 内容修改、改名与纯权限变化的日期判定 | `src/lib/last-edit-date.ts`、`src/lib/entries.ts` |
 | [heading-ids.test.mjs](../tests/heading-ids.test.mjs) | 标题锚点去重、保留 ID 避让、脚注与原生 HTML ID | `scripts/heading-ids.mjs`、`scripts/html-elements.mjs` |
 | [check-site.test.mjs](../tests/check-site.test.mjs) | 链接、锚点、Giscus 主题、CSP 顺序、公开附件与分享图检查 | `scripts/check-site.mjs`、`astro.config.mjs` |
+| [check-script.test.mjs](../tests/check-script.test.mjs) | 一键检查脚本的参数解析、串行构建顺序与环境变量隔离 | `scripts/check.mjs`、`package.json` |
 | [visits.test.mjs](../tests/visits.test.mjs) | 来访基准、旧目录保活、路径规范化、宽屏短文清书签、书签版本与透视滚动 | `src/lib/visits.ts`、`src/lib/site-catalog.ts`、`src/components/VisitMemory.astro` |
 | [theme.test.mjs](../tests/theme.test.mjs) | `?night=1` 预览保活、手动覆盖与跨标签/缓存恢复主题逻辑 | `src/lib/theme.ts`、`src/components/ThemeToggle.astro` |
 | [comments.test.mjs](../tests/comments.test.mjs) | 评论区域名不匹配提示、加载焦态、在途脚本重试、迟到恢复与重挂载隔离 | `src/lib/comments.ts`、`src/components/Comments.astro` |
